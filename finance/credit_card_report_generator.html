@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit Card Spend Report</title>
+<style>
+  :root{
+    color-scheme: light;
+    --page:#f9f9f9; --surface:#ffffff;
+    --text:#191919; --text2:#666666;
+    --grid:#e7e7e7; --axis:#c2c2c2; --ring:rgba(11,11,11,.10);
+    --track:#f0f0f0;
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+    --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+    --other:#9c9c9c;
+    --good:#0aac23; --critical:#dc3c3d; --warning:#fbb315;
+    --up:#006c10;
+    --radius:12px;
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:#0b0b0b; --surface:#191919;
+    --text:#efefef; --text2:#9c9c9c;
+    --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,.10);
+    --track:#242424;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+    --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+    --other:#777777; --up:#53c556;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--page); color:var(--text);
+    font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{zoom:var(--z,1);
+        max-width:min(1180px, calc(100vw / var(--z,1) - 32px));
+        margin:0 auto;padding:28px 16px 72px}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+  h1{font-size:26px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--text2);font-size:13.5px;margin:0}
+  .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+  .card .tools{margin-left:0}
+  button,select,input[type=search]{
+    font:inherit;font-size:13px;color:var(--text);background:var(--surface);
+    border:1px solid var(--ring);border-radius:8px;padding:7px 11px;cursor:pointer;
+  }
+  input[type=search]{cursor:text;min-width:180px}
+  button:hover,select:hover{border-color:var(--axis)}
+  button.primary{background:var(--s1);color:#fff;border-color:transparent}
+  .seg{display:inline-flex;background:var(--track);border-radius:9px;padding:3px;gap:3px}
+  .seg button{background:transparent;border:0;border-radius:7px;padding:6px 12px;color:var(--text2);font-weight:500}
+  .seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);
+    padding:20px 20px 18px;margin-bottom:18px;
+  }
+  .card > h2{font-size:16px;margin:0 0 3px;font-weight:650;letter-spacing:-.005em}
+  .card > .hint{color:var(--text2);font-size:12.5px;margin:0 0 18px}
+
+  /* ---------- banner ---------- */
+  .banner{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--surface);border:1px solid var(--ring);border-left:3px solid var(--warning);
+    border-radius:10px;padding:13px 16px;margin-bottom:18px;font-size:13.5px;color:var(--text2)
+  }
+  .banner b{color:var(--text);font-weight:600}
+  .banner .ico{flex:none;font-size:15px;line-height:1.35}
+
+  /* ---------- kpi ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:16px 18px}
+  .kpi .lab{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px}
+  .kpi .val{font-size:27px;font-weight:620;letter-spacing:-.02em;line-height:1.1}
+  .kpi .note{font-size:12px;color:var(--text2);margin-top:5px}
+  .kpi .val.sm{font-size:19px}
+
+  /* ---------- ranked bars ---------- */
+  .bars{display:flex;flex-direction:column;gap:9px}
+  .bar-row{display:grid;grid-template-columns:minmax(96px,200px) 1fr minmax(78px,auto);gap:12px;align-items:center;cursor:default}
+  .bar-row .nm{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar-row .tr{background:var(--track);border-radius:4px;height:16px;position:relative;overflow:hidden}
+  .bar-row .fl{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;transition:width .35s ease}
+  .bar-row .vl{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+  .bar-row .vl span{color:var(--text2);font-size:11.5px;margin-left:6px}
+  .bar-row:hover .nm{color:var(--s1)}
+  @media (max-width:560px){ .bar-row{grid-template-columns:1fr minmax(70px,auto);grid-template-areas:"nm vl" "tr tr"}
+    .bar-row .nm{grid-area:nm}.bar-row .tr{grid-area:tr}.bar-row .vl{grid-area:vl} }
+
+  /* ---------- legend ---------- */
+  .bar-row.cat{cursor:pointer;border-radius:7px;padding:3px 5px;margin:0 -5px}
+  .bar-row.cat:hover{background:color-mix(in srgb,var(--s1) 7%,transparent)}
+  .bar-row.cat:focus-visible{outline:2px solid var(--s1);outline-offset:1px}
+  .bar-row.cat[aria-expanded="true"] .nm{font-weight:600}
+  .tw{display:inline-block;width:13px;font-size:9px;color:var(--text2);transition:transform .15s}
+  .bar-row.cat[aria-expanded="true"] .tw{transform:rotate(90deg)}
+  .kids{display:flex;flex-direction:column;gap:7px;margin:9px 0 14px 6px;
+        padding:2px 0 2px 16px;border-left:1px solid var(--grid)}
+  .kids .nm{color:var(--text2);font-size:12.5px}
+  .kids .tr{height:11px}
+  .kids .vl{font-size:12.5px}
+  .kids .bar-row:hover .nm{color:var(--text)}
+  .more{font:inherit;font-size:12px;color:var(--s1);background:none;border:0;padding:2px 0;
+        cursor:pointer;text-align:left;align-self:flex-start}
+  .more:hover{text-decoration:underline}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;padding:0;list-style:none;font-size:12.5px;color:var(--text2)}
+  .legend li{display:flex;align-items:center;gap:7px}
+  .legend i{width:11px;height:11px;border-radius:3px;flex:none}
+
+  /* ---------- svg chart ---------- */
+  .chart-host{width:100%;overflow:hidden}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  svg text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--text2)}
+  svg text.val{font-size:11px;fill:var(--text2);font-variant-numeric:tabular-nums}
+  .seg-rect{transition:opacity .12s ease}
+  .chart-host.dim .seg-rect{opacity:.35}
+  .chart-host.dim .seg-rect.hot{opacity:1}
+
+  /* ---------- tables ---------- */
+  .tbl-host{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{
+    color:var(--text2);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;
+    position:sticky;top:0;background:var(--surface);cursor:pointer;user-select:none;border-bottom-color:var(--axis)
+  }
+  th.no-sort{cursor:default}
+  th .ar{opacity:.45;font-size:9px;margin-left:3px}
+  td.num{font-variant-numeric:tabular-nums}
+  tbody tr:hover{background:color-mix(in srgb,var(--s1) 6%,transparent)}
+  tfoot td{font-weight:650;border-top:1px solid var(--axis);border-bottom:0;padding-top:11px}
+  .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;vertical-align:1px}
+  .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;background:var(--track);color:var(--text2)}
+  .chip.inf{background:color-mix(in srgb,var(--s4) 22%,transparent);color:var(--text)}
+  .neg{color:var(--critical)} .pos{color:var(--up)}
+
+  /* ---------- loader ---------- */
+  #loader{max-width:560px;margin:60px auto;text-align:center}
+  .drop{
+    border:1.5px dashed var(--axis);border-radius:16px;padding:44px 24px;background:var(--surface);
+    transition:border-color .15s,background .15s
+  }
+  .drop.over{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 7%,var(--surface))}
+  .drop h2{margin:0 0 8px;font-size:18px}
+  .drop p{color:var(--text2);font-size:13.5px;margin:0 0 18px}
+  .err{color:var(--critical);font-size:13px;margin-top:14px;min-height:18px}
+
+  /* ---------- tooltip ---------- */
+  #tip{
+    zoom:var(--z,1);
+    position:fixed;z-index:50;pointer-events:none;opacity:0;transition:opacity .1s;
+    background:var(--surface);border:1px solid var(--ring);border-radius:9px;
+    box-shadow:0 6px 22px rgba(0,0,0,.16);padding:9px 12px;font-size:12.5px;max-width:260px
+  }
+  #tip .t{font-weight:600;margin-bottom:3px;display:block}
+  #tip .r{display:flex;justify-content:space-between;gap:14px;color:var(--text2)}
+  #tip .r b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+  .filters label{font-size:12px;color:var(--text2);display:flex;gap:6px;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:860px){.grid2{grid-template-columns:1fr}}
+  .foot{color:var(--text2);font-size:12px;text-align:center;margin-top:28px}
+  .rowcount{font-size:12px;color:var(--text2);margin:12px 0 0}
+  .hidden{display:none !important}
+  @media print{
+    body{background:#fff}.tools,.filters,#loader{display:none}.card{break-inside:avoid;border-color:#ddd}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Credit Card Spend Report</h1>
+      <p class="sub" id="subline">Load a statement CSV to begin.</p>
+    </div>
+    <div class="tools" id="tools">
+      <div class="seg hidden" id="modeSeg" title="How Category 1 / Category 2 are sourced">
+        <button id="modeCsv"  aria-pressed="true">As in CSV</button>
+        <button id="modeInfer" aria-pressed="false">Infer blanks</button>
+      </div>
+      <button id="expHtml" class="hidden" title="Save a self-contained copy of this report">Export HTML</button>
+      <button id="pickBtn" class="hidden">Change CSV…</button>
+      <div class="seg" id="fontSeg" title="Text size">
+        <button id="fsDown" aria-label="Smaller text">A&minus;</button>
+        <button id="fsReset" aria-label="Reset text size to 100%">100%</button>
+        <button id="fsUp" aria-label="Larger text">A+</button>
+      </div>
+      <button id="themeBtn" title="Toggle light / dark">◐ Theme</button>
+    </div>
+  </header>
+
+  <!-- loader -->
+  <section id="loader">
+    <div class="drop" id="drop">
+      <h2>Drop your statement CSV here</h2>
+      <p>Expected columns: Date, Transaction, Name, Amount, Category 2, Category 1.<br>Nothing is uploaded — all parsing happens in this browser tab.</p>
+      <button class="primary" id="chooseBtn">Choose CSV file</button>
+      <input type="file" id="file" accept=".csv,text/csv" class="hidden">
+      <div class="err" id="err"></div>
+    </div>
+  </section>
+
+  <main id="app" class="hidden">
+
+    <div class="banner" id="covBanner"></div>
+
+    <div class="filters" id="filters">
+      <label>Month
+        <select id="fMonth"><option value="">All months</option></select>
+      </label>
+      <label>Category 1
+        <select id="fCat1"><option value="">All</option></select>
+      </label>
+      <label>Category 2
+        <select id="fCat2"><option value="">All</option></select>
+      </label>
+      <input type="search" id="fText" placeholder="Search merchant…">
+      <button id="fReset">Reset</button>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <section class="card">
+      <h2>Spend by Category 1</h2>
+      <p class="hint" id="c1hint"></p>
+      <div class="bars" id="c1bars"></div>
+      <div class="tbl-host" style="margin-top:22px"><table id="c1tbl"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Monthly net spend by Category 1</h2>
+      <p class="hint">Stacked by Category 1. The eight largest categories keep their own colour everywhere in this report; smaller ones are folded into “Other”. Hover a segment for its value.</p>
+      <ul class="legend" id="mLegend"></ul>
+      <div class="chart-host" id="mChart"></div>
+      <div class="tbl-host" style="margin-top:22px"><table id="mtbl"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Category 1 × Category 2</h2>
+      <p class="hint">Where each Category 1 total comes from. Sorted by net spend.</p>
+      <div class="tbl-host"><table id="xtbl"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Payments made</h2>
+      <p class="hint" id="payhint"></p>
+      <div class="tools" style="margin-bottom:14px">
+        <button id="expPay">Export payments (CSV)</button>
+      </div>
+      <div class="tbl-host"><table id="paytbl"></table></div>
+      <p class="rowcount" id="paycount"></p>
+    </section>
+
+    <section class="card">
+      <h2>Charges &amp; refunds</h2>
+      <p class="hint">Every transaction except card payments, which have their own table above. Click a column heading to sort.</p>
+      <div class="tools" style="margin-bottom:14px">
+        <button id="expTx">Export these rows (CSV)</button>
+        <button id="expSum">Export category summary (CSV)</button>
+      </div>
+      <div class="tbl-host"><table id="txtbl"></table></div>
+      <p class="rowcount" id="txcount"></p>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+
+<!--DATA-->
+<script>
+"use strict";
+/* ======================================================================
+   Credit-card statement report.  Pure client side, no dependencies.
+   Columns expected: Date, Transaction, Name, Amount, Category 2, Category 1
+   ====================================================================== */
+
+const DEFAULT_CSV = "Credit Card - Credit Card - 4982_01-01-2026_12-02-2026.csv";
+const UNCAT = "Uncategorized";
+const SERIES = ["--s1","--s2","--s3","--s4","--s5","--s6","--s7","--s8"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+const usd  = n => (n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd0 = n => (n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{maximumFractionDigits:0});
+const compact = n => { const a=Math.abs(n);
+  if(a>=1000) return "$"+(n/1000).toLocaleString("en-US",{maximumFractionDigits:a>=10000?0:1})+"k";
+  return "$"+n.toLocaleString("en-US",{maximumFractionDigits:0}); };
+const pct = (n,d) => d? (100*n/d).toFixed(1)+"%" : "0%";
+/* A pristine copy of this page, taken before any data is rendered into it.
+   Any data a previous export embedded is stripped, so exporting an exported
+   copy produces a clean file rather than a nested one.  The tag name is
+   assembled at run time: a literal one would appear in this script's own
+   source and the pattern would then match - and eat - itself.              */
+const TAG = "scr"+"ipt";
+const TEMPLATE = ("<!doctype html>\n"+document.documentElement.outerHTML)
+  .replace(new RegExp("<"+TAG+' id="(?:csv|init)data"[\\s\\S]*?</'+TAG+">\\s*","gi"), "");
+const EMBEDDED = !!document.getElementById("csvdata");
+
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const el  = id => document.getElementById(id);
+const cssv = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/* ---------------------------------------------------------------- CSV ---- */
+function parseCSV(text){
+  text = text.replace(/^﻿/,"");
+  const rows=[]; let row=[], val="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){val+='"';i++;} else q=false; }
+      else val+=c;
+    } else if(c==='"') q=true;
+    else if(c===","){ row.push(val); val=""; }
+    else if(c==="\n"||c==="\r"){
+      if(c==="\r"&&text[i+1]==="\n") i++;
+      row.push(val); val="";
+      if(row.some(f=>f.trim()!=="")) rows.push(row);
+      row=[];
+    } else val+=c;
+  }
+  row.push(val);
+  if(row.some(f=>f.trim()!=="")) rows.push(row);
+  return rows;
+}
+const col = (head,...names) => {
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const h = head.map(norm);
+  for(const n of names){ const i=h.indexOf(norm(n)); if(i>=0) return i; }
+  return -1;
+};
+
+/* ------------------------------------------------- merchant normalising -- */
+/* The Name field is fixed width: merchant(0-21) + city/phone(22-35) + state. */
+function merchantRaw(name){
+  let s = name.length>22 ? name.slice(0,22) : name;
+  return s.replace(/\s+/g," ").trim();
+}
+const PREFIX = /^(TST\*|SQ ?\*|SQSP\*|SP |PP\*|PYU\*|CPP\*|CTLP\*|GB\*|SC\*|PAYPAL \*|PADDLE\.NET\*|LAWNCARE\*|GOOGLE \*|\d{3}-\d{3}-\d{4})\s*/i;
+
+/* merchant key -> tidy Category-2 label (first match wins) */
+const MERCHANT_MAP = [
+  [/KONARK/,                          "KONARK"],
+  [/COSTCO GAS/,                      "COSTCO GAS"],
+  [/COSTCO/,                          "COSTCO"],
+  [/MICROSOFT/,                       "MICROSOFT"],
+  [/AMAZON PRIME/,                    "AMAZON PRIME"],
+  [/AMAZON/,                          "AMAZON"],
+  [/WAL-?MART|WM SUPERCENTER/,        "WALMART"],
+  [/YOUTUBE/,                         "YOUTUBE"],
+  [/GOOGLE ONE/,                      "GOOGLE ONE"],
+  [/GOOGLE STORE/,                    "GOOGLE STORE"],
+  [/SEEKING ALPHA/,                   "SEEKING ALPHA"],
+  [/APPLE\.COM/,                      "APPLE.COM"],
+  [/^AMERICAN \d/,                    "AMERICAN AIRLINES"],
+  [/INTEREST CHARGE/,                 "INTEREST CHARGE"],
+  [/CASH ADVANCE FEE/,                "CASH ADVANCE FEE"],
+  [/PAYMENT/,                         "CARD PAYMENT"],
+  [/FISERV .*CAFE/,                   "FISERV CAFE"],
+  [/365 MARKET/,                      "365 MARKET"],
+  [/ADAPTDMIND|ADAPTEDMIND/,          "ADAPTED MIND"],
+  [/98THPERCENTILE/,                  "98TH PERCENTILE"],
+  [/COURSERA/,                        "COURSERA"],
+  [/ALSAC|ST JUDE/,                   "ST JUDE"],
+  [/HENRY DOORLY/,                    "HENRY DOORLY ZOO"],
+  [/LAWN LOVE/,                       "LAWN LOVE"],
+  [/NOMO PEST/,                       "NOMO PEST"],
+  [/WEED MAN/,                        "WEED MAN"],
+  [/HOME DEPOT/,                      "HOME DEPOT"],
+  [/KIPP/,                            "KIPP"],
+  [/ACX CINEMA/,                       "ACX CINEMA"],
+  [/MAIN STREET THEATRES/,            "MAIN STREET THEATRES"],
+  [/INDIA ASSOCIATION|INDIAASOCNE/,   "INDIA ASSOCIATION"],
+  [/HINDU TEMPLE/,                    "HINDU TEMPLE"],
+  [/GORILLA (CAR )?WASH/,             "GORILLA CAR WASH"],
+  [/BURGER KING/,                     "BURGER KING"],
+  [/CHIPOTLE/,                        "CHIPOTLE"],
+  [/PIZZA HUT/,                       "PIZZA HUT"],
+  [/HYDERABAD HOUSE/,                 "HYDERABAD HOUSE"],
+  [/UBER/,                            "UBER"],
+  [/FIREWALLA/,                       "FIREWALLA"],
+  [/MAI ?THAI/,                       "MAI THAI"],
+  [/EL BASHA/,                        "EL BASHA"],
+  [/FRAGOMEN/,                        "FRAGOMEN"],
+  [/TELCO TRIAD/,                     "TELCO TRIAD"],
+  [/CVS|WALGREENS|MINUTECLINIC/,      "PHARMACY & CLINIC"],
+  [/SOUTH GARA/,                      "OMAHA SOUTH GARAGE"],
+  [/NATIONAL ENTERTAI/,               "NATIONAL ENTERTAINMENT"],
+  [/BESS STREETER/,                   "BESS STREETER ALDRICH"],
+  [/AKSARBEN ARS/,                    "AKSARBEN ARS"],
+  [/MODERN IMAGES/,                   "MODERN IMAGES"],
+  [/TRITZ PLUMBING/,                  "TRITZ PLUMBING"],
+  [/LPHR/,                            "LPHR"],
+];
+function merchantKey(name){
+  let s = merchantRaw(name).toUpperCase();
+  s = s.replace(PREFIX,"");
+  for(const [re,label] of MERCHANT_MAP) if(re.test(s)) return label;
+  s = s.replace(/[#*]\s*[A-Z0-9]{3,}\s*$/,"")   // trailing store / ref codes
+       .replace(/\s+\d{3,}\s*$/,"")
+       .replace(/[-,*#]+\s*$/,"")
+       .replace(/\s+/g," ").trim();
+  return s || UNCAT;
+}
+
+/* -------------------------------------------------- Category 1 inference - */
+const CAT1_RULES = [
+  [/PAYMENT/,                                                                   "PAYMENT"],
+  [/INTEREST CHARGE|CASH ADVANCE FEE|LATE FEE|ANNUAL MEMBERSHIP/,               "FEES & INTEREST"],
+  [/FRAGOMEN/,                                                                  "LEGAL & IMMIGRATION"],
+  [/ALSAC|ST JUDE|HINDU TEMPLE|INDIA ASSOCIATION|INDIAASOCNE|FOREWINGS|GIVEBUTTER|BESS STREETER/, "DONATIONS"],
+  [/ADAPTDMIND|ADAPTEDMIND|98THPERCENTILE|COURSERA|ABCMOUSE|YEARBOOK|SCHOOL/,   "EDUCATION"],
+  [/MICROSOFT|APPLE\.COM|GOOGLE ONE|YOUTUBE|FOX ONE|COINTRACKER|SEEKING ALPHA|SQSP|DOMAIN|FIREWALLA|PADDLE\.NET|LOORA|POPULAR SCIENCE/, "SUBSCRIPTIONS"],
+  [/TELCO TRIAD/,                                                               "UTILITIES"],
+  [/LAWN LOVE|LAWNCARE|WEED MAN|NOMO PEST|HOME DEPOT|TRITZ PLUMBING|MR APPLIANCE|UNDER THE SINK|FEDEX OFFICE/, "HOME MAINTENANCE"],
+  [/CVS|WALGREENS|MINUTECLINIC|DENTAL|PEDIATRIC|BANYAN BOTANICALS|PHARMACY/,    "HEALTH"],
+  [/COSTCO GAS|UBER|WAYMO|GORILLA|CAR WASH|GARAGE|DMVOTC|AAA ACG|PARKING|SOUTH GARA/, "TRANSPORT"],
+  [/AMERICAN \d|ARIZONA HIGHWAYS|AIRLINE|HOTEL|MAHONEY/,                        "TRAVEL"],
+  [/KONARK GROCERS|ASIAN MARKET|HALAL|NATURAL GROCERS|COSTCO WHSE|WAL-?MART|WM SUPERCENTER|GROCER|MARKET LLC/, "GROCERIES"],
+  [/CINEMA|THEATRE|THEATER|DOORLY|KIPP|MONSTER TRUCKZ|FIREWORKS|ENTERTAI|ARCADE|AKSARBEN ARS|PHOTOGRAPH|LEGO|SCHEELS|CROCS|DOLLARTREE/, "ENTERTAINMENT"],
+  [/AMAZON|EBAY|STORE|SHOP/,                                                    "SHOPPING"],
+  [/KONARK|HYDERABAD|PIZZA|BURGER|CHIPOTLE|QDOBA|SUBWAY|KFC|PANDA|JERSEY MIKE|TST\*|BAR 18|TWIN PEAKS|PEPPERJAX|MAI ?THAI|SARKU|NORI JAPAN|DUMPLING|SCOOTERS|COFFEE|FISERV|365 MARKET|PICO MID|FREEZING OMAHA|COCA COLA|HONEY BAKED|THAI|RAMEN|TACOS|BIRYANI|MASALA|PERSIS|EL BASHA|GRILL|CANTIN|FOOD|BITES|CONCESS|DIPPIN DOTS|CAFE|GELU|RESTAUR|DELI|SQ \*/, "FOOD"],
+];
+function inferCat1(name){
+  const s = name.toUpperCase();
+  for(const [re,cat] of CAT1_RULES) if(re.test(s)) return cat;
+  return UNCAT;
+}
+
+/* ------------------------------------------------------------- state ----- */
+let TX = [];                 // all parsed transactions
+let RAW = "";                // the CSV text exactly as it was read
+let SRC = "";                // source file name
+let MODE = "csv";            // "csv" | "infer"
+let CAT1_COLOR = new Map();  // category -> css var, stable across renders
+let Z = 1;                   // text-size (page zoom) factor
+
+/* ------------------------------------------------------------- build ----- */
+function build(text, srcName){
+  RAW = text;
+  const rows = parseCSV(text);
+  if(!rows.length) throw new Error("The file is empty.");
+  const head = rows[0];
+  const iD=col(head,"Date","Transaction Date","Posted Date"),
+        iT=col(head,"Transaction","Type","Transaction Type"),
+        iN=col(head,"Name","Description","Merchant"),
+        iA=col(head,"Amount","Debit"),
+        i2=col(head,"Category 2","Category2","Subcategory"),
+        i1=col(head,"Category 1","Category1","Category");
+  if(iD<0||iN<0||iA<0) throw new Error("Could not find Date / Name / Amount columns in the header row.");
+
+  TX = rows.slice(1).map((r,idx)=>{
+    const dateStr=(r[iD]||"").trim();
+    const d=new Date(dateStr+"T00:00:00");
+    const amt=parseFloat(String(r[iA]||"0").replace(/[$,\s]/g,""))||0;
+    const nameRaw=(r[iN]||"").replace(/[\r\n]+/g,"");
+    const name=nameRaw.replace(/\s+/g," ").trim();
+    const c1raw=(i1>=0?(r[i1]||""):"").trim();
+    const c2raw=(i2>=0?(r[i2]||""):"").trim();
+    const type=(iT>=0?(r[iT]||""):"").trim().toUpperCase();
+    const isPay=/PAYMENT/i.test(name);
+    return {
+      i:idx, dateStr, date:isNaN(d)?null:d,
+      ym: isNaN(d)? "" : dateStr.slice(0,7),
+      type: type || (amt<0?"DEBIT":"CREDIT"),
+      name, merchant: merchantKey(nameRaw),
+      amount: amt,
+      spend: amt<0 ? -amt : 0,
+      refund: (amt>0 && !isPay) ? amt : 0,
+      payment: (amt>0 && isPay) ? amt : 0,
+      isPayment: isPay,
+      c1raw, c2raw,
+      c1inf: "", c2inf: "",            /* filled in by the learning pass below */
+    };
+  }).filter(t=>t.dateStr);
+
+  if(!TX.length) throw new Error("No data rows found below the header.");
+
+  /* ---- learning pass -------------------------------------------------
+     Blank categories are filled from the merchant name.  Where the CSV
+     already labels a merchant, that label is reused for the merchant's
+     blank rows, so inference speaks the user's own vocabulary instead of
+     inventing a parallel one.  A Category 1 learned this way is only
+     applied when every labelled row for that merchant agrees AND the
+     keyword rules have nothing to say.                                  */
+  const seen2=new Map(), seen1=new Map();
+  for(const t of TX){
+    if(t.c2raw){ const m=seen2.get(t.merchant)||new Map(); m.set(t.c2raw,(m.get(t.c2raw)||0)+1); seen2.set(t.merchant,m); }
+    if(t.c1raw){ const m=seen1.get(t.merchant)||new Map(); m.set(t.c1raw,(m.get(t.c1raw)||0)+1); seen1.set(t.merchant,m); }
+  }
+  const learned2=new Map([...seen2].map(([k,m])=>[k,[...m].sort((a,b)=>b[1]-a[1])[0][0]]));
+  const learned1=new Map([...seen1].filter(([,m])=>m.size===1).map(([k,m])=>[k,[...m.keys()][0]]));
+
+  /* Speak the file's own vocabulary: a keyword rule that lands on SUBSCRIPTIONS
+     when the CSV says SUBSCRIPTION should use the CSV's word, so the two never
+     appear as separate categories.                                          */
+  const canon = x => x.toUpperCase().replace(/[^A-Z]/g,"").replace(/S$/,"");
+  const spell = new Map();        /* canonical key -> how it is usually spelled */
+  for(const t of TX) if(t.c1raw){
+    const k=canon(t.c1raw), m=spell.get(k)||new Map();
+    m.set(t.c1raw,(m.get(t.c1raw)||0)+1); spell.set(k,m);
+  }
+  const vocab = new Map([...spell].map(([k,m])=>[k,[...m].sort((a,b)=>b[1]-a[1])[0][0]]));
+  const speak = lab => vocab.get(canon(lab)) || lab;
+
+  for(const t of TX){
+    /* a label the file already gives this merchant beats any keyword rule:
+       the file's author is the authority on their own categories           */
+    const rule1 = t.isPayment ? "PAYMENT" : inferCat1(t.name);
+    t.c1inf = t.c1raw || learned1.get(t.merchant) || (rule1!==UNCAT ? speak(rule1) : UNCAT);
+    t.c2inf = t.c2raw || learned2.get(t.merchant) || t.merchant;
+  }
+
+  SRC = srcName;
+  TX.sort((a,b)=> a.dateStr<b.dateStr?-1:a.dateStr>b.dateStr?1:0);
+
+  /* stable colour per Category 1 (by total spend, inferred view = superset) */
+  const tot=new Map();
+  TX.filter(t=>!t.isPayment).forEach(t=>tot.set(t.c1inf,(tot.get(t.c1inf)||0)+t.spend));
+  CAT1_COLOR = new Map();
+  [...tot.entries()].sort((a,b)=>b[1]-a[1]).map(([k])=>k).filter(k=>k!==UNCAT)
+    .forEach((k,i)=>{ if(i<SERIES.length) CAT1_COLOR.set(k, SERIES[i]); });
+  CAT1_COLOR.set(UNCAT,"--other");
+
+  el("loader").classList.add("hidden");
+  el("app").classList.remove("hidden");
+  ["modeSeg","pickBtn","expHtml"].forEach(id=>el(id)&&el(id).classList.remove("hidden"));
+  initFilters();
+  render();
+}
+const cat1 = t => MODE==="csv" ? (t.c1raw || UNCAT) : t.c1inf;
+const cat2 = t => MODE==="csv" ? (t.c2raw || UNCAT) : t.c2inf;
+const colorOf = c => `var(${CAT1_COLOR.get(c) || "--other"})`;
+
+/* ------------------------------------------------------------ filters ---- */
+function initFilters(){
+  const months=[...new Set(TX.map(t=>t.ym))].sort();
+  el("fMonth").innerHTML='<option value="">All months</option>'+
+    months.map(m=>`<option value="${m}">${MONTHS[+m.slice(5,7)-1]} ${m.slice(0,4)}</option>`).join("");
+  refreshCatFilters();
+  ["fMonth","fCat1","fCat2"].forEach(id=>el(id).onchange=render);
+  let th; el("fText").oninput=()=>{clearTimeout(th);th=setTimeout(render,180);};
+  el("fReset").onclick=()=>{el("fMonth").value="";el("fCat1").value="";el("fCat2").value="";el("fText").value="";render();};
+}
+function refreshCatFilters(){
+  const keep1=el("fCat1").value, keep2=el("fCat2").value;
+  const u=(f)=>[...new Set(TX.filter(t=>!t.isPayment).map(f))].sort((a,b)=>a.localeCompare(b));
+  el("fCat1").innerHTML='<option value="">All Category 1</option>'+u(cat1).map(c=>`<option>${esc(c)}</option>`).join("");
+  el("fCat2").innerHTML='<option value="">All Category 2</option>'+u(cat2).map(c=>`<option>${esc(c)}</option>`).join("");
+  el("fCat1").value = u(cat1).includes(keep1)?keep1:"";
+  el("fCat2").value = u(cat2).includes(keep2)?keep2:"";
+}
+/* Payments carry no category, so the Category filters cannot apply to them;
+   the Month filter and the search box do.                                   */
+function paymentRows(){
+  const m=el("fMonth").value, q=el("fText").value.trim().toLowerCase();
+  return TX.filter(t=>t.isPayment && (!m||t.ym===m) &&
+    (!q || t.name.toLowerCase().includes(q) || t.type.toLowerCase().includes(q)));
+}
+/* running total and spacing, over the whole statement rather than the view */
+function paymentMeta(){
+  const all=TX.filter(t=>t.isPayment), meta=new Map(); let cum=0;
+  all.forEach((t,i)=>{
+    cum+=t.payment;
+    const prev=i?all[i-1]:null;
+    meta.set(t.i,{cum, gap: prev&&prev.date&&t.date ? Math.round((t.date-prev.date)/864e5) : null});
+  });
+  return meta;
+}
+
+function filtered(){
+  const m=el("fMonth").value, c1=el("fCat1").value, c2=el("fCat2").value,
+        q=el("fText").value.trim().toLowerCase();
+  return TX.filter(t=>
+    (!m||t.ym===m) && (!c1||cat1(t)===c1) && (!c2||cat2(t)===c2) &&
+    (!q || t.name.toLowerCase().includes(q) || t.merchant.toLowerCase().includes(q) ||
+           cat1(t).toLowerCase().includes(q) || cat2(t).toLowerCase().includes(q))
+  );
+}
+
+/* --------------------------------------------------------- aggregation --- */
+function group(rows, keyFn){
+  const m=new Map();
+  for(const t of rows){
+    if(t.isPayment) continue;
+    const k=keyFn(t);
+    let g=m.get(k);
+    if(!g) m.set(k, g={key:k, spend:0, refund:0, n:0, max:0, cats:new Map()});
+    g.spend+=t.spend; g.refund+=t.refund; g.n++;
+    if(t.spend>g.max) g.max=t.spend;
+    if(keyFn===cat2){ const c=cat1(t); g.cats.set(c,(g.cats.get(c)||0)+t.spend); }
+  }
+  for(const g of m.values()) g.net=g.spend-g.refund;
+  return [...m.values()].sort((a,b)=>b.net-a.net);
+}
+
+/* ------------------------------------------------------------- tooltip --- */
+const tip=el("tip");
+function showTip(e, html){
+  tip.innerHTML=html; tip.style.opacity="1";
+  const r=tip.getBoundingClientRect();
+  let x=e.clientX+14, y=e.clientY-r.height-12;
+  if(x+r.width>innerWidth-8) x=e.clientX-r.width-14;
+  if(y<8) y=e.clientY+18;
+  tip.style.left=(x/Z)+"px"; tip.style.top=(y/Z)+"px";
+}
+const hideTip=()=>{tip.style.opacity="0";};
+addEventListener("scroll",hideTip,{passive:true});
+
+/* ---------------------------------------------------------- components --- */
+/* Category 1 is the superset: each row opens to show the Category 2 values
+   inside it.  Which rows are open, and which have had their tail expanded,
+   survives re-renders.                                                      */
+const OPEN = new Set(), SHOWALL = new Set();
+const KID_CAP = 10;
+
+function drawTree(){
+  const rows = filtered().filter(t=>!t.isPayment);
+  const groups = group(rows, cat1);
+  const total = groups.reduce((a,g)=>a+g.net,0);
+  const max = Math.max(...groups.map(g=>g.net), 1);
+  const host = el("c1bars");
+
+  host.innerHTML = groups.map(g=>{
+    const open = OPEN.has(g.key);
+    return `<div class="bar-row cat" role="button" tabindex="0" aria-expanded="${open}"
+                 data-k="${esc(g.key)}" data-n="${g.n}" data-net="${g.net}"
+                 data-sp="${g.spend}" data-rf="${g.refund}" data-tot="${total}">
+        <div class="nm" title="${esc(g.key)}"><span class="tw">▶</span>${esc(g.key)}</div>
+        <div class="tr"><div class="fl" style="width:${Math.max(.6,100*g.net/max)}%;background:${colorOf(g.key)}"></div></div>
+        <div class="vl">${usd0(g.net)}<span>${pct(g.net,total)}</span></div>
+      </div>` + (open ? kidsHTML(g.key, rows, g.net) : "");
+  }).join("");
+
+  /* parent rows: tooltip + expand/collapse */
+  host.querySelectorAll(".bar-row.cat").forEach(row=>{
+    const d=row.dataset;
+    const kids=group(rows.filter(t=>cat1(t)===d.k), cat2).length;
+    const tipHtml=`<span class="t">${esc(d.k)}</span>
+      <div class="r"><span>Net spend</span><b>${usd(+d.net)}</b></div>
+      <div class="r"><span>Charged</span><b>${usd(+d.sp)}</b></div>
+      ${+d.rf?`<div class="r"><span>Refunds</span><b>${usd(+d.rf)}</b></div>`:""}
+      <div class="r"><span>Transactions</span><b>${d.n}</b></div>
+      <div class="r"><span>Share of total</span><b>${pct(+d.net,+d.tot)}</b></div>
+      <div class="r"><span>Category 2 values</span><b>${kids}</b></div>
+      <div class="r" style="margin-top:4px">${OPEN.has(d.k)?"Click to collapse":"Click to break down"}</div>`;
+    row.addEventListener("mousemove",e=>showTip(e,tipHtml));
+    row.addEventListener("mouseleave",hideTip);
+    const toggle=()=>{ OPEN.has(d.k) ? OPEN.delete(d.k) : OPEN.add(d.k); hideTip(); drawTree(); };
+    row.addEventListener("click",toggle);
+    row.addEventListener("keydown",e=>{
+      if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); }
+    });
+  });
+
+  /* child rows: tooltip only */
+  host.querySelectorAll(".bar-row.kid").forEach(row=>{
+    const d=row.dataset;
+    const html=`<span class="t">${esc(d.k)}</span>
+      <div class="r"><span>Net spend</span><b>${usd(+d.net)}</b></div>
+      <div class="r"><span>Transactions</span><b>${d.n}</b></div>
+      <div class="r"><span>Share of ${esc(d.parent)}</span><b>${pct(+d.net,+d.p)}</b></div>
+      <div class="r"><span>Share of all spend</span><b>${pct(+d.net,+d.tot)}</b></div>`;
+    row.addEventListener("mousemove",e=>showTip(e,html));
+    row.addEventListener("mouseleave",hideTip);
+  });
+
+  host.querySelectorAll(".more").forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const k=b.dataset.more;
+    SHOWALL.has(k) ? SHOWALL.delete(k) : SHOWALL.add(k);
+    drawTree();
+  });
+  return {groups, total};
+}
+
+function kidsHTML(key, rows, parentNet){
+  const kids = group(rows.filter(t=>cat1(t)===key), cat2);
+  if(!kids.length) return '<div class="kids"><div class="nm">No Category 2 values in this group.</div></div>';
+  const all = SHOWALL.has(key), hidden = Math.max(0, kids.length-KID_CAP);
+  const shown = (all||hidden<=1) ? kids : kids.slice(0,KID_CAP);
+  const max = Math.max(...kids.map(k=>k.net), 1);
+  const colour = colorOf(key);
+  const total = rows.reduce((a,t)=>a+t.spend-t.refund,0);
+  let html = shown.map(k=>
+    `<div class="bar-row kid" data-k="${esc(k.key)}" data-n="${k.n}" data-net="${k.net}"
+          data-p="${parentNet}" data-tot="${total}" data-parent="${esc(key)}">
+       <div class="nm" title="${esc(k.key)}">${esc(k.key)}</div>
+       <div class="tr"><div class="fl" style="width:${Math.max(.6,100*k.net/max)}%;background:${colour}"></div></div>
+       <div class="vl">${usd0(k.net)}<span>${pct(k.net,parentNet)}</span></div>
+     </div>`).join("");
+  if(hidden>1){
+    const rest = kids.slice(KID_CAP).reduce((a,g)=>a+g.net,0);
+    html += all
+      ? `<button class="more" data-more="${esc(key)}">Show fewer</button>`
+      : `<button class="more" data-more="${esc(key)}">Show ${hidden} more · ${usd0(rest)}</button>`;
+  }
+  return `<div class="kids">${html}</div>`;
+}
+
+function sortableTable(table, cols, rows, footRow){
+  const st = table._sort || (table._sort={key:cols.find(c=>c.sort!==false&&c.num)?.k||cols[0].k, dir:-1});
+  const cur = cols.find(c=>c.k===st.key) || cols[0];
+  const data = (typeof rows==="function" ? rows() : rows).slice().sort((a,b)=>{
+    const x=cur.val?cur.val(a):a[cur.k], y=cur.val?cur.val(b):b[cur.k];
+    if(typeof x==="number"&&typeof y==="number") return (x-y)*st.dir;
+    return String(x).localeCompare(String(y))*st.dir;
+  });
+  table.innerHTML =
+    "<thead><tr>"+cols.map(c=>
+      `<th class="${c.sort===false?"no-sort":""}" data-k="${c.k}">${esc(c.h)}${c.sort===false?"":
+        `<span class="ar">${st.key===c.k?(st.dir<0?"▼":"▲"):"⇅"}</span>`}</th>`).join("")+"</tr></thead>"+
+    "<tbody>"+data.map(r=>"<tr>"+cols.map(c=>
+      `<td class="${c.num?"num":""}">${c.cell(r)}</td>`).join("")+"</tr>").join("")+"</tbody>"+
+    (footRow?`<tfoot><tr>${footRow}</tr></tfoot>`:"");
+  table.querySelectorAll("th:not(.no-sort)").forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k, c=cols.find(x=>x.k===k);
+    if(c && c.fixedDir) { st.key=k; st.dir=c.fixedDir; }   /* always this way round */
+    else if(st.key===k) st.dir*=-1;
+    else { st.key=k; st.dir=-1; }
+    sortableTable(table,cols,rows,footRow);
+  });
+}
+
+/* ------------------------------------------- monthly stacked bar chart --- */
+function stackedChart(host, legendHost, rows){
+  const months=[...new Set(TX.map(t=>t.ym))].sort();
+  const present=new Set(group(rows,cat1).map(g=>g.key));
+  const keys=[...CAT1_COLOR.keys()].filter(k=>k!==UNCAT&&present.has(k));
+  const tail=[...present].filter(k=>!keys.includes(k));
+  const stack=keys.concat(tail.length?["Other"]:[]);
+
+  const byMonth=new Map(months.map(m=>[m,new Map(stack.map(k=>[k,0]))]));
+  for(const t of rows){
+    if(t.isPayment||!byMonth.has(t.ym)) continue;
+    const c=cat1(t), k=stack.includes(c)?c:"Other";
+    const mm=byMonth.get(t.ym);
+    mm.set(k,(mm.get(k)||0)+t.spend-t.refund);
+  }
+  const monthTot=months.map(m=>[...byMonth.get(m).values()].reduce((a,b)=>a+Math.max(0,b),0));
+  const colorFor=k=> k==="Other"?"var(--other)":colorOf(k);
+  const tailNote=tail.length?` (${tail.length} smaller categor${tail.length===1?"y":"ies"})`:"";
+
+  /* one series needs no legend - the card's title already names it */
+  legendHost.innerHTML = stack.length<2 ? "" : stack.map(k=>
+    `<li><i style="background:${colorFor(k)}"></i>${esc(k)}${k==="Other"?tailNote:""}</li>`).join("");
+
+  /* geometry */
+  const W=Math.max(host.clientWidth||720, 320), H=300;
+  const M={t:22,r:8,b:30,l:52};
+  const pw=W-M.l-M.r, ph=H-M.t-M.b;
+  const rawMax=Math.max(...monthTot,1);
+  const ticks=4, rough=rawMax/ticks, mag=Math.pow(10,Math.floor(Math.log10(rough)));
+  const step=mag*([1,2,2.5,5,10].find(m=>rough<=m*mag)||10);
+  const yMax=step*ticks;
+  const y=v=>M.t+ph-(v/yMax)*ph;
+  const band=pw/months.length, bw=Math.min(46,band*.62);
+
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly net spend stacked by Category 1">`;
+  for(let i=0;i<=ticks;i++){
+    const v=yMax*i/ticks, yy=y(v);
+    svg+=`<line x1="${M.l}" x2="${W-M.r}" y1="${yy}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/>
+          <text x="${M.l-9}" y="${yy+4}" text-anchor="end">${compact(v)}</text>`;
+  }
+  svg+=`<line x1="${M.l}" x2="${W-M.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)" stroke-width="1"/>`;
+
+  months.forEach((m,mi)=>{
+    const cx=M.l+band*mi+band/2, x=cx-bw/2;
+    let acc=0;
+    const segs=stack.map(k=>({k,v:Math.max(0,byMonth.get(m).get(k)||0)})).filter(s=>s.v>0);
+    segs.forEach((s,si)=>{
+      const y0=y(acc), y1=y(acc+s.v);
+      let h=y0-y1; acc+=s.v;
+      const gap = si<segs.length-1 ? 2 : 0;        /* 2px surface gap between fills */
+      h=Math.max(1,h-gap);
+      const isTop = si===segs.length-1;
+      const r=Math.min(4,h/2,bw/2);
+      const path = isTop
+        ? `M${x},${y1+h} L${x},${y1+r} Q${x},${y1} ${x+r},${y1} L${x+bw-r},${y1} Q${x+bw},${y1} ${x+bw},${y1+r} L${x+bw},${y1+h} Z`
+        : `M${x},${y1} h${bw} v${h} h${-bw} Z`;
+      svg+=`<path class="seg-rect" d="${path}" fill="${colorFor(s.k)}"
+             data-m="${m}" data-k="${esc(s.k)}" data-v="${s.v}" data-tot="${monthTot[mi]}"/>`;
+    });
+    svg+=`<text class="val" x="${cx}" y="${y(monthTot[mi])-7}" text-anchor="middle">${monthTot[mi]?compact(monthTot[mi]):""}</text>`;
+    svg+=`<text x="${cx}" y="${H-M.b+18}" text-anchor="middle">${MONTHS[+m.slice(5,7)-1]}</text>`;
+  });
+  svg+="</svg>";
+  host.innerHTML=svg;
+
+  host.querySelectorAll(".seg-rect").forEach(p=>{
+    p.addEventListener("mousemove",e=>{
+      const d=p.dataset;
+      host.classList.add("dim"); host.querySelectorAll(".seg-rect.hot").forEach(x=>x.classList.remove("hot")); p.classList.add("hot");
+      showTip(e,`<span class="t">${MONTHS[+d.m.slice(5,7)-1]} ${d.m.slice(0,4)} · ${esc(d.k)}</span>
+        <div class="r"><span>Net spend</span><b>${usd(+d.v)}</b></div>
+        <div class="r"><span>Month total</span><b>${usd(+d.tot)}</b></div>
+        <div class="r"><span>Share of month</span><b>${pct(+d.v,+d.tot)}</b></div>`);
+    });
+    p.addEventListener("mouseleave",()=>{host.classList.remove("dim");p.classList.remove("hot");hideTip();});
+  });
+
+  /* Table view of the same numbers, transposed: every category gets a row
+     (the chart folds the tail into "Other"; a table does not have to).      */
+  const allCats=group(rows,cat1);
+  const cells=new Map(allCats.map(g=>[g.key,new Map(months.map(m=>[m,0]))]));
+  for(const t of rows){
+    if(t.isPayment||!cells.has(cat1(t))) continue;
+    const r=cells.get(cat1(t)); r.set(t.ym,(r.get(t.ym)||0)+t.spend-t.refund);
+  }
+  const mrows=allCats.map(g=>({cat:g.key, total:g.net, vals:months.map(m=>cells.get(g.key).get(m)||0)}));
+  const cols=[{h:"Category 1",k:"cat",val:r=>-r.total,
+               cell:r=>`<span class="sw" style="background:${colorOf(r.cat)}"></span>${esc(r.cat)}`}]
+    .concat(months.map((m,i)=>({h:MONTHS[+m.slice(5,7)-1],k:"m"+i,num:true,val:r=>r.vals[i],
+               cell:r=>r.vals[i]?usd0(r.vals[i]):"<span style='opacity:.3'>—</span>"})))
+    .concat([{h:"Total",k:"total",num:true,cell:r=>`<b>${usd0(r.total)}</b>`}]);
+  const foot=`<td>All categories</td>`+months.map((m,i)=>
+      `<td class="num">${usd0(monthTot[i])}</td>`).join("")+
+      `<td class="num">${usd0(monthTot.reduce((a,b)=>a+b,0))}</td>`;
+  if(!el("mtbl")._sort) el("mtbl")._sort={key:"cat",dir:1};
+  sortableTable(el("mtbl"),cols,mrows,foot);
+}
+
+/* -------------------------------------------------------------- render --- */
+function render(){
+  const rows=filtered();
+  const spendRows=rows.filter(t=>!t.isPayment);
+  const spend =spendRows.reduce((a,t)=>a+t.spend,0);
+  const refund=spendRows.reduce((a,t)=>a+t.refund,0);
+  const net=spend-refund;
+  const payRows=paymentRows();
+  const pay=payRows.reduce((a,t)=>a+t.payment,0);
+  const months=[...new Set(rows.map(t=>t.ym))].sort();
+
+  const g1=group(spendRows,cat1), g2=group(spendRows,cat2);
+  const top1=g1[0], top2=g2[0];
+
+  /* subline + banner */
+  const all=TX.map(t=>t.dateStr).sort();
+  el("subline").innerHTML=`${esc(SRC)} · ${TX.length} transactions · ${all[0]} → ${all[all.length-1]}`;
+
+  const tot=TX.filter(t=>!t.isPayment).length;
+  const have1=TX.filter(t=>!t.isPayment&&t.c1raw).length;
+  const have2=TX.filter(t=>!t.isPayment&&t.c2raw).length;
+  el("covBanner").innerHTML = MODE==="csv"
+    ? `<span class="ico">⚠</span><div>The CSV itself classifies <b>${have1} of ${tot}</b> spend rows with a Category 1
+        (${pct(have1,tot)}) and <b>${have2} of ${tot}</b> with a Category 2 (${pct(have2,tot)}) — everything else is blank and
+        counted as <b>Uncategorized</b>. Switch to <b>Infer blanks</b> to classify the remaining rows from the merchant name.</div>`
+    : `<span class="ico">ⓘ</span><div>Showing <b>inferred</b> categories. The ${have1} Category-1 and ${have2} Category-2 values the CSV does
+        carry are kept exactly as they are; the remaining <b>${tot-have1}</b> Category-1 and <b>${tot-have2}</b> Category-2
+        blanks are filled from the merchant name — by keyword rules, and by reusing your own label wherever the CSV already
+        names that merchant. Inferred rows are marked <span class="chip inf">inferred</span> in the transaction
+        table — treat them as a best guess, not statement data.</div>`;
+
+  /* KPIs */
+  const avg = months.length ? net/months.length : 0;
+  el("kpis").innerHTML=`
+    <div class="kpi"><div class="lab">Net spend</div><div class="val">${usd0(net)}</div>
+      <div class="note">${usd0(spend)} charged · ${usd0(refund)} refunded</div></div>
+    <div class="kpi"><div class="lab">Charges</div><div class="val">${spendRows.length}</div>
+      <div class="note">avg ${usd(spendRows.length?spend/spendRows.length:0)} per charge</div></div>
+    <div class="kpi"><div class="lab">Avg per month</div><div class="val">${usd0(avg)}</div>
+      <div class="note">across ${months.length} month${months.length===1?"":"s"}</div></div>
+    <div class="kpi"><div class="lab">Top Category 1</div><div class="val sm">${top1?esc(top1.key):"—"}</div>
+      <div class="note">${top1?usd0(top1.net)+" · "+pct(top1.net,net)+" of spend":""}</div></div>
+    <div class="kpi"><div class="lab">Top Category 2</div><div class="val sm">${top2?esc(top2.key):"—"}</div>
+      <div class="note">${top2?usd0(top2.net)+" · "+top2.n+" charge"+(top2.n===1?"":"s"):""}</div></div>
+    <div class="kpi"><div class="lab">Payments made</div><div class="val">${usd0(pay)}</div>
+      <div class="note">card payments, excluded from spend</div></div>`;
+
+  /* ---- Category 1 ---- */
+  el("c1hint").innerHTML=`${g1.length} categor${g1.length===1?"y":"ies"} · ranked by net spend (charges minus refunds) · ${usd0(net)} total`+
+    ` · <b>click a category</b> to break it down by Category 2`;
+  drawTree();
+  sortableTable(el("c1tbl"),[
+    {h:"Category 1",k:"key",cell:g=>`<span class="sw" style="background:${colorOf(g.key)}"></span>${esc(g.key)}`},
+    {h:"% of spend",k:"p",num:true,val:g=>g.net,cell:g=>pct(g.net,net)},
+    {h:"Net spend",k:"net",num:true,cell:g=>`<b>${usd(g.net)}</b>`},
+    {h:"Charged",k:"spend",num:true,cell:g=>usd(g.spend)},
+    {h:"Refunds",k:"refund",num:true,cell:g=>g.refund?`<span class="pos">${usd(g.refund)}</span>`:"—"},
+    {h:"Txns",k:"n",num:true,cell:g=>g.n},
+    {h:"Avg",k:"avg",num:true,val:g=>g.n?g.spend/g.n:0,cell:g=>usd(g.n?g.spend/g.n:0)},
+    {h:"Largest",k:"max",num:true,cell:g=>usd(g.max)},
+  ],g1,`<td>Total</td><td class="num">100%</td><td class="num">${usd(net)}</td>
+       <td class="num">${usd(spend)}</td><td class="num">${refund?usd(refund):"—"}</td>
+       <td class="num">${spendRows.length}</td><td class="num">${usd(spendRows.length?spend/spendRows.length:0)}</td>
+       <td class="num">${usd(Math.max(0,...spendRows.map(t=>t.spend)))}</td>`);
+
+  /* ---- monthly ---- */
+  stackedChart(el("mChart"), el("mLegend"), rows);
+
+  /* ---- cross tab ---- */
+  const xr=[];
+  for(const g of g1){
+    /* a heading line for the category itself, then one line per Category 2 */
+    xr.push({ord:xr.length,c1:g.key,c1net:g.net,c2:"",net:g.net,n:g.n,head:true});
+    group(spendRows.filter(t=>cat1(t)===g.key),cat2)
+      .forEach(sb=>xr.push({ord:xr.length,c1:g.key,c1net:g.net,c2:sb.key,net:sb.net,n:sb.n}));
+  }
+  if(!el("xtbl")._sort) el("xtbl")._sort={key:"ord",dir:1};
+  /* the headings and the indented layout only make sense in the grouped order;
+     any other sort shows the Category 2 lines alone                          */
+  const grouped=()=> el("xtbl")._sort.key==="ord" && el("xtbl")._sort.dir===1;
+  sortableTable(el("xtbl"),[
+    {h:"Category 1",k:"ord",fixedDir:1,cell:r=> !grouped()
+      ? `<span class="sw" style="background:${colorOf(r.c1)}"></span>${esc(r.c1)}`
+      : (r.head?`<span class="sw" style="background:${colorOf(r.c1)}"></span><b>${esc(r.c1)}</b>`
+               :`<span style="opacity:.45;padding-left:17px">↳ ${esc(r.c1)}</span>`)},
+    {h:"Category 2",k:"c2",cell:r=>r.head?"":esc(r.c2)},
+    {h:"Net spend",k:"net",num:true,cell:r=>r.head?`<b>${usd(r.net)}</b>`:usd(r.net)},
+    {h:"% of its Category 1",k:"share",num:true,val:r=>r.head?2:r.net/Math.max(r.c1net,1),
+      cell:r=>r.head?"<span style='opacity:.3'>—</span>":pct(r.net,r.c1net)},
+    {h:"% of total",k:"tp",num:true,val:r=>r.net,cell:r=>r.head?`<b>${pct(r.net,net)}</b>`:pct(r.net,net)},
+    {h:"Txns",k:"n",num:true,cell:r=>r.head?`<b>${r.n}</b>`:r.n},
+  ], ()=> grouped() ? xr : xr.filter(r=>!r.head));
+
+  /* ---- payments ---- */
+  const meta=paymentMeta();
+  const catFiltered = !!(el("fCat1").value || el("fCat2").value);
+  const payAvg = payRows.length ? pay/payRows.length : 0;
+  const payMax = payRows.reduce((a,t)=>Math.max(a,t.payment),0);
+  el("payhint").innerHTML =
+    `${payRows.length} payment${payRows.length===1?"":"s"} · ${usd(pay)} total · avg ${usd(payAvg)} · largest ${usd(payMax)}`+
+    (catFiltered
+      ? ` · <b>Category filters do not apply here</b> — payments carry no category, so this table follows the Month filter and the search box only.`
+      : (spend ? ` · ${usd(net)} was charged over the same period, a difference of <b>${usd(Math.abs(net-pay))}</b> ${net>pay?"more charged than paid":"more paid than charged"}.` : ""));
+
+  if(!el("paytbl")._sort) el("paytbl")._sort={key:"date",dir:-1};
+  sortableTable(el("paytbl"),[
+    {h:"Date",k:"date",val:t=>t.dateStr,cell:t=>t.dateStr},
+    {h:"Month",k:"ym",cell:t=>t.ym?MONTHS[+t.ym.slice(5,7)-1]+" "+t.ym.slice(0,4):"—"},
+    {h:"Description",k:"name",cell:t=>esc(t.name)},
+    {h:"Days since previous",k:"gap",num:true,val:t=>meta.get(t.i)?.gap ?? -1,
+      cell:t=>{const g=meta.get(t.i)?.gap; return g==null?"<span style='opacity:.3'>—</span>":g+(g===1?" day":" days");}},
+    {h:"Amount",k:"payment",num:true,cell:t=>`<b>${usd(t.payment)}</b>`},
+    {h:"Paid to date",k:"cum",num:true,val:t=>meta.get(t.i)?.cum||0,cell:t=>usd0(meta.get(t.i)?.cum||0)},
+  ],payRows,
+  `<td>Total</td><td></td><td></td><td class="num">${payRows.length} payment${payRows.length===1?"":"s"}</td>
+   <td class="num">${usd(pay)}</td><td class="num"></td>`);
+  el("paycount").textContent =
+    `${payRows.length} of ${TX.filter(t=>t.isPayment).length} payments shown · ${usd(pay)} in view`;
+
+  /* ---- transactions ---- */
+  if(!el("txtbl")._sort) el("txtbl")._sort={key:"date",dir:-1};
+  sortableTable(el("txtbl"),[
+    {h:"Date",k:"date",val:t=>t.dateStr,cell:t=>t.dateStr},
+    {h:"Merchant / description",k:"name",cell:t=>esc(t.name)},
+    {h:"Category 1",k:"c1",val:t=>cat1(t),cell:t=>
+      `<span class="sw" style="background:${colorOf(cat1(t))}"></span>${esc(cat1(t))}${MODE==="infer"&&!t.c1raw&&!t.isPayment?' <span class="chip inf">inferred</span>':""}`},
+    {h:"Category 2",k:"c2",val:t=>cat2(t),cell:t=>
+      `${esc(cat2(t))}${MODE==="infer"&&!t.c2raw&&!t.isPayment?' <span class="chip inf">inferred</span>':""}`},
+    {h:"Type",k:"type",cell:t=>`<span class="chip">${esc(t.type)}</span>`},
+    {h:"Amount",k:"amount",num:true,cell:t=>t.amount<0
+      ?`<span class="neg">${usd(t.amount)}</span>`:`<span class="pos">${usd(t.amount)}</span>`},
+  ],spendRows);
+  el("txcount").textContent=`${spendRows.length} of ${TX.filter(t=>!t.isPayment).length} charges shown · `+
+    `${usd(spend)} charged · ${refund?usd(refund)+" refunded · ":""}${usd(net)} net`;
+
+  el("foot").innerHTML=`${EMBEDDED?"Self-contained export · statement embedded in this file · ":""}Generated ${new Date().toLocaleString()} · categories sourced from
+    <b>${MODE==="csv"?"the CSV only":"CSV + merchant inference"}</b> · refunds are netted against the category they came from;
+    card payments are excluded from all spend figures.`;
+}
+
+/* --------------------------------------------------------------- CSV out - */
+function download(name, text, mime){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:(mime||"text/csv")+";charset=utf-8"}));
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+el("expTx").onclick=()=>{
+  const rows=filtered().filter(t=>!t.isPayment);
+  download("charges_filtered.csv",
+    ["Date,Transaction,Name,Amount,Category 2,Category 1,Category 2 source,Category 1 source"]
+    .concat(rows.map(t=>[q(t.dateStr),q(t.type),q(t.name),t.amount,q(cat2(t)),q(cat1(t)),
+      q(t.c2raw?"csv":(MODE==="infer"?"inferred":"blank")),
+      q(t.c1raw?"csv":(MODE==="infer"?"inferred":"blank"))].join(","))).join("\n"));
+};
+/* A self-contained copy of the report: this page's own markup and code with
+   the statement embedded, so the file opens offline, with no CSV beside it,
+   on the exact view it was exported from - and stays interactive.          */
+const jenc = v => JSON.stringify(v).replace(/</g,"\\u003c");   /* safe inside <script> */
+function exportHTML(){
+  if(!TX.length) return;
+  const init = {
+    mode: MODE, src: SRC,
+    theme: document.documentElement.getAttribute("data-theme") || "",
+    z: Z,
+    f: { month:el("fMonth").value, c1:el("fCat1").value, c2:el("fCat2").value, q:el("fText").value }
+  };
+  const payload =
+    `<${TAG} id="csvdata" type="application/json">${jenc(RAW)}</${TAG}>\n`+
+    `<${TAG} id="initdata" type="application/json">${jenc(init)}</${TAG}>\n`;
+  const base = (SRC||"report").replace(/\.csv$/i,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+  download(`${base||"credit-card"}-report-${new Date().toISOString().slice(0,10)}.html`,
+           TEMPLATE.replace("<!--DATA-->", ()=>payload), "text/html");
+}
+if(el("expHtml")) el("expHtml").onclick=exportHTML;
+
+el("expPay").onclick=()=>{
+  const meta=paymentMeta();
+  download("payments.csv",
+    ["Date,Description,Amount,Days since previous,Paid to date"]
+    .concat(paymentRows().map(t=>[q(t.dateStr),q(t.name),t.payment.toFixed(2),
+      meta.get(t.i)?.gap ?? "", (meta.get(t.i)?.cum||0).toFixed(2)].join(","))).join("\n"));
+};
+el("expSum").onclick=()=>{
+  const rows=filtered().filter(t=>!t.isPayment);
+  const out=["Level,Category,Net spend,Charged,Refunds,Transactions"];
+  group(rows,cat1).forEach(g=>out.push(["Category 1",q(g.key),g.net.toFixed(2),g.spend.toFixed(2),g.refund.toFixed(2),g.n].join(",")));
+  group(rows,cat2).forEach(g=>out.push(["Category 2",q(g.key),g.net.toFixed(2),g.spend.toFixed(2),g.refund.toFixed(2),g.n].join(",")));
+  download("category_summary.csv",out.join("\n"));
+};
+
+/* ------------------------------------------------------------- controls -- */
+el("modeCsv").onclick=()=>setMode("csv");
+el("modeInfer").onclick=()=>setMode("infer");
+function setMode(m){
+  if(MODE===m) return;
+  MODE=m;
+  el("modeCsv").setAttribute("aria-pressed",String(m==="csv"));
+  el("modeInfer").setAttribute("aria-pressed",String(m==="infer"));
+  if(TX.length){ refreshCatFilters(); render(); }
+}
+/* Light is the default whatever the operating system prefers; dark is opt-in. */
+el("themeBtn").onclick=()=>{
+  const dark = document.documentElement.getAttribute("data-theme")==="dark";
+  document.documentElement.setAttribute("data-theme", dark?"light":"dark");
+  remember("theme", dark?"light":"dark");
+  if(TX.length) render();
+};
+
+/* ---------------------------------------------------------- text size ---- */
+/* The whole report is scaled, so charts and tables grow with the text.  The
+   content column is capped against the viewport, so nothing overflows.      */
+const FS_STEPS=[0.8,0.9,1,1.1,1.25,1.4,1.6,1.8];
+function setFont(z, save){
+  Z = FS_STEPS.includes(z) ? z : 1;
+  document.documentElement.style.setProperty("--z", Z);
+  el("fsReset").textContent = Math.round(Z*100)+"%";
+  el("fsDown").disabled = Z<=FS_STEPS[0];
+  el("fsUp").disabled   = Z>=FS_STEPS[FS_STEPS.length-1];
+  if(save) remember("font", String(Z));
+  if(TX.length) render();          /* charts are sized from the layout width */
+}
+const stepFont = d => setFont(FS_STEPS[Math.min(FS_STEPS.length-1,
+                       Math.max(0, FS_STEPS.indexOf(Z)+d))], true);
+el("fsUp").onclick   = ()=>stepFont(+1);
+el("fsDown").onclick = ()=>stepFont(-1);
+el("fsReset").onclick= ()=>setFont(1,true);
+
+/* remembered per browser; unavailable in some privacy modes, hence try/catch */
+function remember(k,v){ try{ localStorage.setItem("ccr."+k,v); }catch(e){} }
+function recall(k){ try{ return localStorage.getItem("ccr."+k); }catch(e){ return null; } }
+(function restore(){
+  const t=recall("theme"); if(t==="dark"||t==="light") document.documentElement.setAttribute("data-theme",t);
+  setFont(parseFloat(recall("font"))||1, false);
+})();
+let rt; addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(TX.length)render();},200);});
+
+/* ------------------------------------------------------------- loading --- */
+function load(file){
+  const r=new FileReader();
+  r.onload=()=>{ try{ build(r.result,file.name); el("err").textContent=""; }
+                 catch(e){ el("err").textContent=e.message; } };
+  r.onerror=()=>{ el("err").textContent="Could not read that file."; };
+  r.readAsText(file);
+}
+el("file").onchange=e=>{ if(e.target.files[0]) load(e.target.files[0]); };
+el("chooseBtn").onclick=()=>el("file").click();
+if(el("pickBtn")) el("pickBtn").onclick=()=>{ el("file").value=""; el("file").click(); };
+const drop=el("drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) load(f); });
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",e=>e.preventDefault());
+
+/* An exported copy carries its own data; otherwise try the statement sitting
+   next to this file (works over http://; file:// is blocked by the browser). */
+if(EMBEDDED){
+  ["expHtml","pickBtn"].forEach(id=>{ const b=el(id); if(b) b.remove(); });
+  try{
+    const init=JSON.parse(el("initdata").textContent)||{};
+    if(init.theme) document.documentElement.setAttribute("data-theme",init.theme);
+    if(init.z) setFont(init.z,false);
+    MODE = init.mode==="infer" ? "infer" : "csv";
+    el("modeCsv").setAttribute("aria-pressed",String(MODE==="csv"));
+    el("modeInfer").setAttribute("aria-pressed",String(MODE==="infer"));
+    build(JSON.parse(el("csvdata").textContent), init.src||"embedded statement");
+    const f=init.f||{};
+    el("fMonth").value=f.month||""; el("fCat1").value=f.c1||"";
+    el("fCat2").value=f.c2||"";    el("fText").value=f.q||"";
+    if(f.month||f.c1||f.c2||f.q) render();
+  }catch(e){ el("err").textContent="This exported copy could not be read: "+e.message; }
+} else {
+  fetch(encodeURIComponent(DEFAULT_CSV))
+    .then(r=>r.ok?r.text():Promise.reject())
+    .then(t=>build(t,DEFAULT_CSV))
+    .catch(()=>{ el("err").textContent=""; });
+}
+</script>
+</body>
+</html>
