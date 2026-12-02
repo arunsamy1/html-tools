@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Post-Quantum Certificate Suite — ML-DSA Root, Intermediate, Leaf &amp; Client</title>
 <style>
   :root {
@@ -40,7 +39,8 @@
     font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     padding: 1.6rem 1rem 4rem;
   }
-  .wrap { max-width: 72rem; margin: 0 auto; }
+  /* full-width: the app uses the whole viewport */
+  .wrap { width: 100%; }
   header { margin-bottom: 1rem; }
   .headrow { display: flex; align-items: flex-start; justify-content: space-between;
              gap: 0.9rem 1.25rem; flex-wrap: wrap; }
@@ -117,16 +117,21 @@
   .fsval { font-family: var(--mono); font-size: 0.8rem; color: var(--muted);
            min-width: 3.4em; text-align: center; }
 
-  /* generator tabs row */
+  /* two-column layout: generator tabs in a left frame, panels on the right */
+  .layout { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr);
+            gap: 1rem; align-items: start; }
+  .content { min-width: 0; }
+
+  /* generator tabs: left frame */
   .tabs {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem;
-    margin-bottom: 1rem; padding: 0.4rem;
+    display: flex; flex-direction: column; gap: 0.35rem;
+    padding: 0.4rem; position: sticky; top: 1rem;
     background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
   }
   button.tab {
-    padding: 0.6rem 0.9rem; font-size: 0.95rem; font-weight: 600;
+    padding: 0.6rem 0.8rem; font-size: 0.95rem; font-weight: 600;
     background: transparent; border: 1px solid transparent; color: var(--muted);
-    text-align: center;
+    text-align: left; width: 100%;
   }
   button.tab:hover { color: var(--text); border-color: var(--border); }
   button.tab.active {
@@ -154,15 +159,6 @@
   pre.cmds { background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px;
              padding: 0.7rem 0.8rem; overflow-x: auto; font-family: var(--mono);
              font-size: 0.88rem; line-height: 1.5; margin: 0; }
-  @media (max-width: 900px) {
-    .tabs { grid-template-columns: repeat(2, 1fr); }
-  }
-  @media (max-width: 640px) {
-    body { padding: 1rem 1rem 3rem; }
-    .appearance { width: 100%; justify-content: space-between; }
-    .apdiv { display: none; }
-    .tabs { grid-template-columns: 1fr; }
-  }
 </style>
 <script>
   /* apply saved appearance before first paint to avoid a flash
@@ -205,12 +201,16 @@
     </div>
   </header>
 
+  <div class="layout">
+
   <nav class="tabs" role="tablist" aria-label="Certificate generators">
     <button type="button" class="tab active" role="tab" id="tab-root" aria-selected="true" aria-controls="panel-root" data-tab="root">Root CA Generator</button>
     <button type="button" class="tab" role="tab" id="tab-intermediate" aria-selected="false" aria-controls="panel-intermediate" data-tab="intermediate">Intermediate CA Generator</button>
     <button type="button" class="tab" role="tab" id="tab-leaf" aria-selected="false" aria-controls="panel-leaf" data-tab="leaf">Leaf Certificate Generator</button>
     <button type="button" class="tab" role="tab" id="tab-client" aria-selected="false" aria-controls="panel-client" data-tab="client">Client Certificate Generator</button>
   </nav>
+
+  <main class="content">
 
   <div id="insecure" class="banner err" style="display:none">
     <strong>Web Crypto unavailable.</strong> This browser only exposes <code>crypto.subtle</code> in a secure context.
@@ -794,6 +794,9 @@
       </div>
     </div>
   </section>
+
+  </main>
+  </div>
 
   <footer>
     Keys are ML-DSA (FIPS&nbsp;204); certificates use the RFC&nbsp;9881 algorithm identifiers
