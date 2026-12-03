@@ -198,17 +198,36 @@ td.measure{font-weight:600}
 .empty-cta{margin-top:1.1rem}
 .empty-cta .btn{display:inline-block}
 .err{color:var(--danger);font-size:.82rem}
-.ro{margin-top:1.75rem;font-style:italic}
 
 /* import */
-.io-panel{border:1px solid var(--line);border-radius:3px;background:var(--surface);
+/* The guide is shut when the page opens and opened from the masthead, so until
+   the button is pressed there is no box on the page at all — the frame belongs
+   to the body, not to the section holding it. */
+.io-body{border:1px solid var(--line);border-radius:3px;background:var(--surface);
   padding:1.15rem 1.25rem 1.3rem}
-.io-panel h2{font-size:1rem;margin-bottom:.5rem}
+.io-panel h2{font-size:1.12rem;margin-bottom:0}
+.io-sub{font-size:1rem;color:var(--fg-dim);margin:.45rem 0 .55rem}
+#btn-help{display:inline-flex;align-items:baseline;gap:.4rem}
+.caret{color:var(--accent);font-size:.75rem;transition:transform .12s ease}
+#btn-help[aria-expanded="true"] .caret{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){.caret{transition:none}}
+/* The guide is a reference rather than prose, so it runs the full width of the
+   page in one column instead of standing in a 52ch stripe. */
+.io-panel > .note,.io-body > .note{max-width:none}
+.io-guide{margin-top:1.15rem}
+.io-guide > div + div{margin-top:1.3rem}
+.io-guide h3{font-family:var(--font-body);margin-bottom:.5rem}
+.io-guide ul{margin:0;padding-left:1.15rem;font-size:.82rem;color:var(--fg-dim)}
+.io-guide li{margin-top:.35rem}
+.io-guide li:first-child{margin-top:0}
+.io-guide ul ul{padding-left:1.1rem;margin:.25rem 0 .45rem}
+.io-guide b{color:var(--fg);font-weight:600}
+.io-guide code{font-size:.8em}
+.io-sample table{font-size:.8rem}
+.io-sample tbody td:first-child{font-weight:600;letter-spacing:.02em}
+.io-sample + .note{margin-top:.5rem}
 code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
   padding:.1em .35em;border-radius:2px}
-.drop{margin-top:.9rem;border:1px dashed var(--line);border-radius:3px;background:var(--field);
-  padding:1rem;display:flex;flex-wrap:wrap;gap:.6rem .8rem;align-items:center}
-.drop.over{border-color:var(--accent);background:var(--accent-soft)}
 .chk{display:flex;gap:.4rem;align-items:center;font-size:.82rem;color:var(--fg-dim)}
 .probs{margin:.5rem 0 0;padding-left:1.1rem;font-size:.82rem;color:var(--danger)}
 .probs li{margin-top:.15rem}
@@ -233,7 +252,11 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
       <p class="sub">What each lot cost, and what the book adds up to.</p>
     </div>
     <div class="mh-acts">
+      <button id="btn-help" class="btn ghost" type="button" aria-expanded="false"
+        aria-controls="io-body" title="Show or hide how to use this file"><span class="caret"
+        aria-hidden="true">▸</span>How to use this file</button>
       <button id="btn-theme" class="btn ghost" type="button" title="Switch between a white page, a dark page, or whatever this computer uses">Theme: System</button>
+      <button id="btn-import" class="btn ghost" type="button" title="Read a CSV of your lots">Import a CSV</button>
       <button id="btn-clear" class="btn ghost" hidden>Clear data</button>
       <button id="btn-html" class="btn ghost" hidden title="Save a standalone HTML copy of this report">Download report</button>
     </div>
@@ -364,8 +387,7 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
     </div>
     <div id="empty" class="empty" hidden>
       <h3 id="empty-title">Nothing loaded yet</h3>
-      <p class="note" id="empty-body" style="margin:0 auto">Import a CSV of your lots to see positions, totals and comparisons.</p>
-      <p class="empty-cta" id="empty-cta"><label for="file" class="btn">Import a CSV</label></p>
+      <p class="note" id="empty-body" style="margin:0 auto">Use <strong>Import a CSV</strong> at the top of the page to read in your lots and see positions, totals and comparisons.</p>
       <p class="empty-cta" id="empty-filter" hidden><button type="button" class="btn" id="btn-showall">Show all lots</button></p>
     </div>
   </section>
@@ -397,32 +419,123 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
   </section>
 
   <section class="panel io-panel" id="io-panel" hidden>
-    <h2>Import lots from a CSV</h2>
-    <p class="note">Your CSV is the only way entries get in: this page reads it and
-      never edits it, and there is nothing here to type a lot into by hand. To change
-      a holding, change the file and import it again.</p>
-    <p class="note">The file needs a header row with these four columns:
-      <code>Symbol</code>, <code>Date</code>, <code>Shares</code>,
-      <code>Cost per Share</code> (<code>Buy Date</code> still works). Dates read as
-      MM/DD/YYYY or YYYY-MM-DD; leave the cell empty for a lot with no date.</p>
-    <p class="note">Add a <code>Kind</code> column of <code>Buy</code> or <code>Sell</code>
-      to bring sales in too. On a sell row, <code>Cost per Share</code> is the price you sold
-      at, the date is required, and an optional <code>Lot</code> cell of
-      <code>YYYY-MM-DD@cost</code> says which lot it came out of — leave it empty and the
-      oldest open lot goes first. A row with no <code>Kind</code> is a purchase, so files
-      written before sales existed still read correctly.</p>
-    <p class="note">Two more columns are optional, and the downloaded report compares both
-      by dollar value. <code>Category</code> says what kind of holding the symbol is (ETF,
-      Stock, REIT, Bond, whatever split you think in) — tag a symbol on any one of its rows
-      and its other rows inherit it, since a category describes the symbol. <code>Account</code>
-      says where the lot is held (Taxable, Roth IRA, 401k); it is read per row and never
-      inherited, because the same symbol is often held in more than one account. Untagged
-      rows count as Uncategorized and Unassigned.</p>
-    <div class="drop" id="drop">
-      <input id="file" type="file" accept=".csv,text/csv,text/plain" class="sr-only">
-      <label for="file" class="btn ghost">Choose a CSV file</label>
-      <span class="note" id="drop-hint">or drop one here</span>
+    <div class="io-body" id="io-body" hidden>
+        <h2>How to use this file</h2>
+        <h3 class="io-sub">Import lots from a CSV</h3>
+        <p class="note">Your CSV is the record: this page reads it, never writes to it, and
+          has nothing to type a lot into by hand. Column names are matched loosely and case
+          is ignored, so a broker’s own export usually lands without editing.</p>
+        <div class="io-guide">
+          <div class="io-sample">
+            <h3 class="eyebrow">A file it would read</h3>
+            <div class="tscroll">
+              <table>
+                <thead><tr>
+                  <th>Symbol</th><th>Date</th><th>Shares</th><th>Cost per Share</th>
+                  <th>Category</th><th>Account</th>
+                </tr></thead>
+                <tbody>
+                  <tr><td>QTUP</td><td>01/15/2026</td><td class="num">100</td>
+                    <td class="num">6.00</td><td>Quantum ETF</td><td>Taxable</td></tr>
+                  <tr><td>IONQ</td><td>2026-03-02</td><td class="num">40</td>
+                    <td class="num">45.50</td><td>Growth Stock</td><td>Roth IRA</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">Both date spellings are shown on purpose: either one reads. A
+              header row like this one, then a row per lot.</p>
+          </div>
+          <div>
+            <h3 class="eyebrow">Columns it needs</h3>
+            <ul>
+              <li><b><code>Symbol</code></b> — the ticker: up to 12 characters of
+                letters, digits, <code>.</code> or <code>-</code>
+                <ul>
+                  <li>also read as <code>Ticker</code></li>
+                </ul>
+              </li>
+              <li><b><code>Shares</code></b> — how many, above zero
+                <ul>
+                  <li>also <code>Quantity</code>, <code>Qty</code></li>
+                </ul>
+              </li>
+              <li><b><code>Cost per Share</code></b> — what one share cost; zero is
+                allowed, negative is not
+                <ul>
+                  <li>also <code>Cost/Share</code>, <code>Cost per Unit</code>,
+                    <code>Price</code></li>
+                  <li>a <code>$</code> sign and thousands commas are read through</li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="eyebrow">Columns it can use</h3>
+            <ul>
+              <li><b><code>Date</code></b> — MM/DD/YYYY or YYYY-MM-DD
+                <ul>
+                  <li>also <code>Buy Date</code></li>
+                  <li>leave the cell empty for a lot with no date; a date it cannot read
+                    skips the row rather than guessing</li>
+                </ul>
+              </li>
+              <li><b><code>Kind</code></b> — <code>Buy</code> or <code>Sell</code>
+                <ul>
+                  <li>also <code>Action</code>, <code>Transaction</code>,
+                    <code>Transaction Type</code>, <code>Activity</code></li>
+                  <li>no <code>Kind</code> column at all, or any word other than a sale,
+                    means a purchase — so a file of nothing but holdings needs no
+                    such column</li>
+                  <li>on a sale, <code>Cost per Share</code> is the price you sold at and the
+                    date is required</li>
+                </ul>
+              </li>
+              <li><b><code>Category</code></b> — what kind of holding the symbol is:
+                ETF, Growth Stock, Bonds, whatever split you think in
+                <ul>
+                  <li>also <code>Type</code>, <code>Asset Class</code>, <code>Class</code>,
+                    <code>Sector</code>, <code>Group</code></li>
+                  <li>describes the <em>symbol</em>, so tagging any one of its rows speaks
+                    for all of them</li>
+                  <li>feeds the Category comparisons panel and the report’s By category
+                    breakdown; untagged rows count as Uncategorized</li>
+                </ul>
+              </li>
+              <li><b><code>Account</code></b> — where the lot is held: Taxable,
+                Roth IRA, 401k
+                <ul>
+                  <li>also <code>Acct</code>, <code>Account Name</code>,
+                    <code>Brokerage</code>, <code>Broker</code>, <code>Portfolio</code>,
+                    <code>Custodian</code></li>
+                  <li>describes the <em>lot</em>, read row by row and never inherited,
+                    because one symbol is often held in two accounts</li>
+                  <li>feeds the report’s By account breakdown; untagged rows count as
+                    Unassigned</li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="eyebrow">How the import behaves</h3>
+            <ul>
+              <li>nothing is saved until you press <b>Import</b>: the panel first says what
+                it found and names every row it could not read, by line number</li>
+              <li>tick <b>Replace all existing lots</b> to swap the whole book for this
+                file; leave it clear to add to what is already loaded</li>
+              <li>a row is skipped when its symbol is unusable, its shares are not above
+                zero, its cost is negative, or its date cannot be read</li>
+              <li>an empty <code>Symbol</code>, or a <code>Symbol</code> of
+                <code>TOTAL</code>, is skipped in silence, so a spreadsheet’s own totals
+                row does no harm</li>
+              <li>to change a holding, edit the CSV and import it again — your file
+                is never written back to, so it stays the record</li>
+              <li>this browser holds a working copy of what you imported, so closing the
+                page or reloading it loses nothing</li>
+            </ul>
+          </div>
+        </div>
     </div>
+    <input id="file" type="file" accept=".csv,text/csv,text/plain" class="sr-only">
     <div id="imp-report" hidden></div>
     <div class="formfoot" id="imp-actions" hidden>
       <button type="button" class="btn" id="imp-go">Import</button>
@@ -433,8 +546,6 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
     </div>
     <p id="imp-progress" class="note" hidden></p>
   </section>
-
-  <p class="note ro">Your CSV is the record. This page keeps a working copy in this browser so a reload loses nothing, and it never writes back into the file — edit the CSV and import it again to change anything.</p>
 
 </div>
 
@@ -1409,17 +1520,15 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
     if (!lots.length && ready){
       empty.hidden = false;
       $("empty-title").textContent = "Nothing loaded yet";
-      $("empty-body").textContent = canWrite === false
-        ? "This ledger has no entries."
-        : "Import a CSV of your lots to see positions, totals and comparisons.";
-      $("empty-cta").hidden = canWrite === false;
+      /* The markup already says where the one import control is; only a
+         read-only view needs different words. */
+      if (canWrite === false) $("empty-body").textContent = "This ledger has no entries.";
       $("empty-filter").hidden = true;
     } else if (lots.length && !shown.length){
       empty.hidden = false;
       $("empty-title").textContent = "Filter is hiding every lot";
       $("empty-body").textContent = "No symbol starts with “" + f + "”. " +
         lots.length + (lots.length === 1 ? " lot is" : " lots are") + " loaded.";
-      $("empty-cta").hidden = true;
       $("empty-filter").hidden = false;
     } else {
       empty.hidden = true;
@@ -1532,7 +1641,7 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
     '.tile dd .cur{font-size:.72em;color:var(--fg-dim);margin-right:.12em}',
     '.tile.lead dd .cur{color:var(--accent-ink);opacity:.72}',
     '.panel{margin-top:2.5rem}.panel-head{margin-bottom:.85rem}',
-    '.note{color:var(--fg-dim);font-size:.82rem;max-width:62ch}',
+    '.note{color:var(--fg-dim);font-size:.82rem}',
     '.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:3px;',
     'background:var(--surface)}',
     'table{width:100%;border-collapse:collapse;font-size:.875rem}',
@@ -1606,8 +1715,8 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
     '.cmp-card{margin-top:1.75rem}.panel-head+.cmp-card{margin-top:0}',
     '.cmp-title{margin:0 0 .35rem;font-family:var(--font-display);font-size:1rem;',
     'font-weight:600;letter-spacing:-.01em}',
-    '.cmp-note{color:var(--fg-dim);font-size:.82rem;max-width:72ch;margin:0 0 .75rem}',
-    '.cmp-warn{color:var(--danger);font-size:.8rem;margin:.5rem 0 0;max-width:72ch}',
+    '.cmp-note{color:var(--fg-dim);font-size:.82rem;margin:0 0 .75rem}',
+    '.cmp-warn{color:var(--danger);font-size:.8rem;margin:.5rem 0 0}',
     'td.measure{font-weight:600}',
     /* A folded section: its own caret, no UA triangle, and a heading that still
        reads as a heading. */
@@ -2308,7 +2417,7 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
     if (missing.length){
       return { fatal:"The header row is missing " + missing.map(function(k){
         return LABEL[k];
-      }).join(" and ") + ". It needs Symbol, Buy Date, Shares and Cost per Share." };
+      }).join(" and ") + ". It needs Symbol, Shares and Cost per Share." };
     }
     var ok = [], bad = [];
     for (var r = 1; r < rows.length; r++){
@@ -2362,6 +2471,7 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
       box.appendChild(p);
       box.hidden = false;
       $("imp-actions").hidden = true;
+      reveal();
       return;
     }
     p.className = "note";
@@ -2388,6 +2498,15 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
     box.hidden = false;
     pending = res.ok.length ? res.ok : null;
     $("imp-actions").hidden = !pending;
+    reveal();
+  }
+
+  /* The import control is at the top of the page and what it has to say is at
+     the bottom, so the panel is brought into view rather than left to be
+     hunted for. "nearest" so a reader already looking at it is not jolted. */
+  function reveal(){
+    var panel = $("io-panel");
+    if (panel.scrollIntoView) panel.scrollIntoView({ behavior:"smooth", block:"nearest" });
   }
 
   function readFile(file){
@@ -2442,23 +2561,21 @@ code{font-family:var(--font-mono);font-size:.82em;background:var(--surface-2);
     });
   }
 
+  /* The guide lives at the foot of the page but is opened from the masthead, so
+     opening it has to carry the reader down to it; closing leaves the scroll
+     where it is, since the page has just grown shorter under them. */
+  $("btn-help").addEventListener("click", function(){
+    var body = $("io-body"), show = body.hidden;
+    body.hidden = !show;
+    $("btn-help").setAttribute("aria-expanded", show ? "true" : "false");
+    if (show) reveal();
+  });
+
+  $("btn-import").addEventListener("click", function(){ $("file").click(); });
+
   $("file").addEventListener("change", function(){
     readFile($("file").files && $("file").files[0]);
   });
-  (function(){
-    var d = $("drop");
-    ["dragenter", "dragover"].forEach(function(ev){
-      d.addEventListener(ev, function(e){ e.preventDefault(); d.classList.add("over"); });
-    });
-    ["dragleave", "dragend"].forEach(function(ev){
-      d.addEventListener(ev, function(){ d.classList.remove("over"); });
-    });
-    d.addEventListener("drop", function(e){
-      e.preventDefault();
-      d.classList.remove("over");
-      readFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
-    });
-  })();
   $("imp-cancel").addEventListener("click", function(){ clearImport(); prog(""); });
 
   $("imp-go").addEventListener("click", function(){
