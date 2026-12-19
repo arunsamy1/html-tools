@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML File Index</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; font-size: 1.2em; }
+    /* Layout */
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar { width: 280px; flex-shrink: 0; background: #add8e6; color: #1a1a1a; }
+    .sidebar-title { padding: 24px 20px; font-size: 1.1em; font-weight: bold; letter-spacing: 0.05em; border-bottom: 1px solid #8bbfd4; }
+    .nav-item { padding: 12px 20px; cursor: pointer; font-size: 0.95em; border-bottom: 1px solid #8bbfd4; transition: background 0.15s; overflow-wrap: anywhere; }
+    .nav-group { padding: 10px 20px 4px 20px; font-size: 0.8em; font-weight: bold; text-transform: uppercase; letter-spacing: 0.04em; color: #2c5265; overflow-wrap: anywhere; }
+    .depth-1 { padding-left: 34px; }
+    .depth-2 { padding-left: 48px; }
+    .depth-3 { padding-left: 62px; }
+    .nav-item:hover { background: #85c1d4; }
+    .nav-item.active { background: #4a8fa8; color: #fff; font-weight: bold; }
+    .content { flex: 1; padding: 40px; min-width: 0; }
+    /* Tables */
+    .folder-panel { display: none; }
+    .folder-panel h2 { color: #4a6fa5; font-size: 1em; margin: 0 0 12px 0; padding: 6px 12px; background: #e4ecf7; border-left: 4px solid #4a6fa5; border-radius: 2px; }
+    table { border-collapse: collapse; width: 100%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    th { background: #4a6fa5; color: #fff; padding: 10px 14px; text-align: left; }
+    td { padding: 8px 14px; border-bottom: 1px solid #ddd; }
+    tr:hover td { background: #f0f4ff; }
+    a { color: #2a5db0; text-decoration: none; }
+    .file-path { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; word-break: break-all; }
+    a:hover { text-decoration: underline; }
+    .download-btn { margin-left: 16px; padding: 2px 10px; font-size: 0.8em; background: #2e7d52; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    .download-btn:hover { background: #1a5c39; }
+    .open-btn { margin-left: 10px; padding: 2px 10px; font-size: 0.8em; background: #2a5db0; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    .open-btn:hover { background: #1b4080; }
+    /* Mobile */
+    @media (max-width: 600px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .content { padding: 20px; }
+    }
+  </style>
+  <script>
+    function showFolder(name) {
+      document.querySelectorAll('.folder-panel').forEach(function(p) { p.style.display = 'none'; });
+      document.querySelectorAll('.nav-item').forEach(function(i) { i.classList.remove('active'); });
+      document.getElementById('folder-' + name).style.display = 'block';
+      document.querySelector('.nav-item[data-folder="' + name + '"]').classList.add('active');
+    }
+    function openInNewTab(url) {
+      window.open(url, '_blank', 'noopener');
+    }
+    function downloadFile(url, filename) {
+      fetch(url)
+        .then(function(res) { return res.blob(); })
+        .then(function(blob) {
+          var objUrl = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = objUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(objUrl);
+        });
+    }
+  </script>
+</head>
+<body>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-title">Home</div>
+    <div class="nav-item active depth-0" data-folder="btc_eth" title="btc_eth" onclick="showFolder('btc_eth')">btc_eth</div>
+    <div class="nav-group depth-0">certificate/</div>
+    <div class="nav-item depth-1" data-folder="certificate/cert_chain" title="certificate/cert_chain" onclick="showFolder('certificate/cert_chain')">cert_chain</div>
+    <div class="nav-item depth-1" data-folder="certificate/cert_chain_PQ" title="certificate/cert_chain_PQ" onclick="showFolder('certificate/cert_chain_PQ')">cert_chain_PQ</div>
+    <div class="nav-item depth-1" data-folder="certificate/cert_viewer" title="certificate/cert_viewer" onclick="showFolder('certificate/cert_viewer')">cert_viewer</div>
+    <div class="nav-item depth-0" data-folder="date_time" title="date_time" onclick="showFolder('date_time')">date_time</div>
+    <div class="nav-item depth-0" data-folder="finance" title="finance" onclick="showFolder('finance')">finance</div>
+    <div class="nav-item depth-0" data-folder="finance_eq" title="finance_eq" onclick="showFolder('finance_eq')">finance_eq</div>
+    <div class="nav-item depth-0" data-folder="finance_mon" title="finance_mon" onclick="showFolder('finance_mon')">finance_mon</div>
+    <div class="nav-item depth-0" data-folder="fin_charts" title="fin_charts" onclick="showFolder('fin_charts')">fin_charts</div>
+    <div class="nav-item depth-0" data-folder="fm_radio" title="fm_radio" onclick="showFolder('fm_radio')">fm_radio</div>
+    <div class="nav-item depth-0" data-folder="office_pwd" title="office_pwd" onclick="showFolder('office_pwd')">office_pwd</div>
+    <div class="nav-item depth-0" data-folder="security" title="security" onclick="showFolder('security')">security</div>
+    <div class="nav-item depth-0" data-folder="study_tools" title="study_tools" onclick="showFolder('study_tools')">study_tools</div>
+    <div class="nav-item depth-0" data-folder="utilities" title="utilities" onclick="showFolder('utilities')">utilities</div>
+    <div class="nav-item depth-0" data-folder="wallpapers" title="wallpapers" onclick="showFolder('wallpapers')">wallpapers</div>
+    <div class="nav-item depth-0" data-folder="ZIM_TEMPLATES" title="ZIM_TEMPLATES" onclick="showFolder('ZIM_TEMPLATES')">ZIM_TEMPLATES</div>
+  </div>
+  <div class="content">
+  <div class="folder-panel" id="folder-btc_eth">
+    <h2>btc_eth</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="btc_eth/bitcoin-balance-check.html">btc_eth/bitcoin-balance-check.html</a><button class="open-btn" onclick="openInNewTab('btc_eth/bitcoin-balance-check.html')">New tab</button><button class="download-btn" onclick="downloadFile('btc_eth/bitcoin-balance-check.html','bitcoin-balance-check.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="btc_eth/bitcoinconvert.html">btc_eth/bitcoinconvert.html</a><button class="open-btn" onclick="openInNewTab('btc_eth/bitcoinconvert.html')">New tab</button><button class="download-btn" onclick="downloadFile('btc_eth/bitcoinconvert.html','bitcoinconvert.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a class="file-path" href="btc_eth/bitcoin.html">btc_eth/bitcoin.html</a><button class="open-btn" onclick="openInNewTab('btc_eth/bitcoin.html')">New tab</button><button class="download-btn" onclick="downloadFile('btc_eth/bitcoin.html','bitcoin.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><a class="file-path" href="btc_eth/bitcoin-units-converter.html">btc_eth/bitcoin-units-converter.html</a><button class="open-btn" onclick="openInNewTab('btc_eth/bitcoin-units-converter.html')">New tab</button><button class="download-btn" onclick="downloadFile('btc_eth/bitcoin-units-converter.html','bitcoin-units-converter.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><a class="file-path" href="btc_eth/btc_etf_price_calc.html">btc_eth/btc_etf_price_calc.html</a><button class="open-btn" onclick="openInNewTab('btc_eth/btc_etf_price_calc.html')">New tab</button><button class="download-btn" onclick="downloadFile('btc_eth/btc_etf_price_calc.html','btc_etf_price_calc.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td><a class="file-path" href="btc_eth/ethereum-balance-check.html">btc_eth/ethereum-balance-check.html</a><button class="open-btn" onclick="openInNewTab('btc_eth/ethereum-balance-check.html')">New tab</button><button class="download-btn" onclick="downloadFile('btc_eth/ethereum-balance-check.html','ethereum-balance-check.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td><a class="file-path" href="btc_eth/eth_etf_price_calc.html">btc_eth/eth_etf_price_calc.html</a><button class="open-btn" onclick="openInNewTab('btc_eth/eth_etf_price_calc.html')">New tab</button><button class="download-btn" onclick="downloadFile('btc_eth/eth_etf_price_calc.html','eth_etf_price_calc.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-certificate/cert_chain">
+    <h2>certificate/cert_chain</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="certificate/cert_chain/certificate-suite.html">certificate/cert_chain/certificate-suite.html</a><button class="open-btn" onclick="openInNewTab('certificate/cert_chain/certificate-suite.html')">New tab</button><button class="download-btn" onclick="downloadFile('certificate/cert_chain/certificate-suite.html','certificate-suite.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="certificate/cert_chain/client-certificate-generator.html">certificate/cert_chain/client-certificate-generator.html</a><button class="open-btn" onclick="openInNewTab('certificate/cert_chain/client-certificate-generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('certificate/cert_chain/client-certificate-generator.html','client-certificate-generator.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a class="file-path" href="certificate/cert_chain/intermediate-ca-generator.html">certificate/cert_chain/intermediate-ca-generator.html</a><button class="open-btn" onclick="openInNewTab('certificate/cert_chain/intermediate-ca-generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('certificate/cert_chain/intermediate-ca-generator.html','intermediate-ca-generator.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><a class="file-path" href="certificate/cert_chain/leaf-certificate-generator.html">certificate/cert_chain/leaf-certificate-generator.html</a><button class="open-btn" onclick="openInNewTab('certificate/cert_chain/leaf-certificate-generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('certificate/cert_chain/leaf-certificate-generator.html','leaf-certificate-generator.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><a class="file-path" href="certificate/cert_chain/root-ca-generator.html">certificate/cert_chain/root-ca-generator.html</a><button class="open-btn" onclick="openInNewTab('certificate/cert_chain/root-ca-generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('certificate/cert_chain/root-ca-generator.html','root-ca-generator.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-certificate/cert_chain_PQ">
+    <h2>certificate/cert_chain_PQ</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="certificate/cert_chain_PQ/mldsa-certificate-suite.html">certificate/cert_chain_PQ/mldsa-certificate-suite.html</a><button class="open-btn" onclick="openInNewTab('certificate/cert_chain_PQ/mldsa-certificate-suite.html')">New tab</button><button class="download-btn" onclick="downloadFile('certificate/cert_chain_PQ/mldsa-certificate-suite.html','mldsa-certificate-suite.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-certificate/cert_viewer">
+    <h2>certificate/cert_viewer</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="certificate/cert_viewer/certificate-viewer.html">certificate/cert_viewer/certificate-viewer.html</a><button class="open-btn" onclick="openInNewTab('certificate/cert_viewer/certificate-viewer.html')">New tab</button><button class="download-btn" onclick="downloadFile('certificate/cert_viewer/certificate-viewer.html','certificate-viewer.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-date_time">
+    <h2>date_time</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="date_time/current_time.html">date_time/current_time.html</a><button class="open-btn" onclick="openInNewTab('date_time/current_time.html')">New tab</button><button class="download-btn" onclick="downloadFile('date_time/current_time.html','current_time.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="date_time/monthly_calendar.html">date_time/monthly_calendar.html</a><button class="open-btn" onclick="openInNewTab('date_time/monthly_calendar.html')">New tab</button><button class="download-btn" onclick="downloadFile('date_time/monthly_calendar.html','monthly_calendar.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a class="file-path" href="date_time/rahu_kaalam_calculator.html">date_time/rahu_kaalam_calculator.html</a><button class="open-btn" onclick="openInNewTab('date_time/rahu_kaalam_calculator.html')">New tab</button><button class="download-btn" onclick="downloadFile('date_time/rahu_kaalam_calculator.html','rahu_kaalam_calculator.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><a class="file-path" href="date_time/stopwatch.html">date_time/stopwatch.html</a><button class="open-btn" onclick="openInNewTab('date_time/stopwatch.html')">New tab</button><button class="download-btn" onclick="downloadFile('date_time/stopwatch.html','stopwatch.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><a class="file-path" href="date_time/timezone.html">date_time/timezone.html</a><button class="open-btn" onclick="openInNewTab('date_time/timezone.html')">New tab</button><button class="download-btn" onclick="downloadFile('date_time/timezone.html','timezone.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td><a class="file-path" href="date_time/yearly_calendar.html">date_time/yearly_calendar.html</a><button class="open-btn" onclick="openInNewTab('date_time/yearly_calendar.html')">New tab</button><button class="download-btn" onclick="downloadFile('date_time/yearly_calendar.html','yearly_calendar.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-finance">
+    <h2>finance</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="finance/compound-interest.html">finance/compound-interest.html</a><button class="open-btn" onclick="openInNewTab('finance/compound-interest.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance/compound-interest.html','compound-interest.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="finance/simple-interest.html">finance/simple-interest.html</a><button class="open-btn" onclick="openInNewTab('finance/simple-interest.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance/simple-interest.html','simple-interest.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-finance_eq">
+    <h2>finance_eq</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="finance_eq/cost-basis-calculator-v2.html">finance_eq/cost-basis-calculator-v2.html</a><button class="open-btn" onclick="openInNewTab('finance_eq/cost-basis-calculator-v2.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_eq/cost-basis-calculator-v2.html','cost-basis-calculator-v2.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="finance_eq/cost-basis-ledger.html">finance_eq/cost-basis-ledger.html</a><button class="open-btn" onclick="openInNewTab('finance_eq/cost-basis-ledger.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_eq/cost-basis-ledger.html','cost-basis-ledger.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a class="file-path" href="finance_eq/equity_cost_basis_calculator.html">finance_eq/equity_cost_basis_calculator.html</a><button class="open-btn" onclick="openInNewTab('finance_eq/equity_cost_basis_calculator.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_eq/equity_cost_basis_calculator.html','equity_cost_basis_calculator.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-finance_mon">
+    <h2>finance_mon</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="finance_mon/credit_card_report_generator.html">finance_mon/credit_card_report_generator.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/credit_card_report_generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/credit_card_report_generator.html','credit_card_report_generator.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="finance_mon/mortgage-report-generator.html">finance_mon/mortgage-report-generator.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/mortgage-report-generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/mortgage-report-generator.html','mortgage-report-generator.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-fin_charts">
+    <h2>fin_charts</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="fin_charts/fed_chart.html">fin_charts/fed_chart.html</a><button class="open-btn" onclick="openInNewTab('fin_charts/fed_chart.html')">New tab</button><button class="download-btn" onclick="downloadFile('fin_charts/fed_chart.html','fed_chart.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="fin_charts/fed_chart_more.html">fin_charts/fed_chart_more.html</a><button class="open-btn" onclick="openInNewTab('fin_charts/fed_chart_more.html')">New tab</button><button class="download-btn" onclick="downloadFile('fin_charts/fed_chart_more.html','fed_chart_more.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a class="file-path" href="fin_charts/fed_rate_new_graph.html">fin_charts/fed_rate_new_graph.html</a><button class="open-btn" onclick="openInNewTab('fin_charts/fed_rate_new_graph.html')">New tab</button><button class="download-btn" onclick="downloadFile('fin_charts/fed_rate_new_graph.html','fed_rate_new_graph.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><a class="file-path" href="fin_charts/iframe src https fred.html">fin_charts/iframe src https fred.html</a><button class="open-btn" onclick="openInNewTab('fin_charts/iframe src https fred.html')">New tab</button><button class="download-btn" onclick="downloadFile('fin_charts/iframe src https fred.html','iframe src https fred.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-fm_radio">
+    <h2>fm_radio</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="fm_radio/AirTamil_FM.html">fm_radio/AirTamil_FM.html</a><button class="open-btn" onclick="openInNewTab('fm_radio/AirTamil_FM.html')">New tab</button><button class="download-btn" onclick="downloadFile('fm_radio/AirTamil_FM.html','AirTamil_FM.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="fm_radio/fm_radio_bbc.html">fm_radio/fm_radio_bbc.html</a><button class="open-btn" onclick="openInNewTab('fm_radio/fm_radio_bbc.html')">New tab</button><button class="download-btn" onclick="downloadFile('fm_radio/fm_radio_bbc.html','fm_radio_bbc.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a class="file-path" href="fm_radio/fm_radio.html">fm_radio/fm_radio.html</a><button class="open-btn" onclick="openInNewTab('fm_radio/fm_radio.html')">New tab</button><button class="download-btn" onclick="downloadFile('fm_radio/fm_radio.html','fm_radio.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><a class="file-path" href="fm_radio/Vaanam_Tamil_FM.html">fm_radio/Vaanam_Tamil_FM.html</a><button class="open-btn" onclick="openInNewTab('fm_radio/Vaanam_Tamil_FM.html')">New tab</button><button class="download-btn" onclick="downloadFile('fm_radio/Vaanam_Tamil_FM.html','Vaanam_Tamil_FM.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-office_pwd">
+    <h2>office_pwd</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="office_pwd/pwd.html">office_pwd/pwd.html</a><button class="open-btn" onclick="openInNewTab('office_pwd/pwd.html')">New tab</button><button class="download-btn" onclick="downloadFile('office_pwd/pwd.html','pwd.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-security">
+    <h2>security</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="security/both.html">security/both.html</a><button class="open-btn" onclick="openInNewTab('security/both.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/both.html','both.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="security/decrypt.html">security/decrypt.html</a><button class="open-btn" onclick="openInNewTab('security/decrypt.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/decrypt.html','decrypt.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a class="file-path" href="security/encryptor_backkup_2026-05-14.html">security/encryptor_backkup_2026-05-14.html</a><button class="open-btn" onclick="openInNewTab('security/encryptor_backkup_2026-05-14.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/encryptor_backkup_2026-05-14.html','encryptor_backkup_2026-05-14.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><a class="file-path" href="security/encryptor_backup_2026-05-13.html">security/encryptor_backup_2026-05-13.html</a><button class="open-btn" onclick="openInNewTab('security/encryptor_backup_2026-05-13.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/encryptor_backup_2026-05-13.html','encryptor_backup_2026-05-13.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><a class="file-path" href="security/encryptor_backup_2026-09-13.html">security/encryptor_backup_2026-09-13.html</a><button class="open-btn" onclick="openInNewTab('security/encryptor_backup_2026-09-13.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/encryptor_backup_2026-09-13.html','encryptor_backup_2026-09-13.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td><a class="file-path" href="security/encryptor_old.html">security/encryptor_old.html</a><button class="open-btn" onclick="openInNewTab('security/encryptor_old.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/encryptor_old.html','encryptor_old.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td><a class="file-path" href="security/htmltest_02.html">security/htmltest_02.html</a><button class="open-btn" onclick="openInNewTab('security/htmltest_02.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/htmltest_02.html','htmltest_02.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td><a class="file-path" href="security/htmltest.html">security/htmltest.html</a><button class="open-btn" onclick="openInNewTab('security/htmltest.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/htmltest.html','htmltest.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td><a class="file-path" href="security/liberty-password-tool.html">security/liberty-password-tool.html</a><button class="open-btn" onclick="openInNewTab('security/liberty-password-tool.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/liberty-password-tool.html','liberty-password-tool.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td><a class="file-path" href="security/pkikeypair.html">security/pkikeypair.html</a><button class="open-btn" onclick="openInNewTab('security/pkikeypair.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/pkikeypair.html','pkikeypair.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td><a class="file-path" href="security/sha3512384256224.html">security/sha3512384256224.html</a><button class="open-btn" onclick="openInNewTab('security/sha3512384256224.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/sha3512384256224.html','sha3512384256224.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td><a class="file-path" href="security/test123.html">security/test123.html</a><button class="open-btn" onclick="openInNewTab('security/test123.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/test123.html','test123.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>13</td>
+          <td><a class="file-path" href="security/test4_base64.html">security/test4_base64.html</a><button class="open-btn" onclick="openInNewTab('security/test4_base64.html')">New tab</button><button class="download-btn" onclick="downloadFile('security/test4_base64.html','test4_base64.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-study_tools">
+    <h2>study_tools</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="study_tools/7_study_with_QA.html">study_tools/7_study_with_QA.html</a><button class="open-btn" onclick="openInNewTab('study_tools/7_study_with_QA.html')">New tab</button><button class="download-btn" onclick="downloadFile('study_tools/7_study_with_QA.html','7_study_with_QA.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="study_tools/8_Revise_with_Q.html">study_tools/8_Revise_with_Q.html</a><button class="open-btn" onclick="openInNewTab('study_tools/8_Revise_with_Q.html')">New tab</button><button class="download-btn" onclick="downloadFile('study_tools/8_Revise_with_Q.html','8_Revise_with_Q.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-utilities">
+    <h2>utilities</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="utilities/epub_reader.html">utilities/epub_reader.html</a><button class="open-btn" onclick="openInNewTab('utilities/epub_reader.html')">New tab</button><button class="download-btn" onclick="downloadFile('utilities/epub_reader.html','epub_reader.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="utilities/md2html.html">utilities/md2html.html</a><button class="open-btn" onclick="openInNewTab('utilities/md2html.html')">New tab</button><button class="download-btn" onclick="downloadFile('utilities/md2html.html','md2html.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a class="file-path" href="utilities/onepage_markdown.html">utilities/onepage_markdown.html</a><button class="open-btn" onclick="openInNewTab('utilities/onepage_markdown.html')">New tab</button><button class="download-btn" onclick="downloadFile('utilities/onepage_markdown.html','onepage_markdown.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><a class="file-path" href="utilities/onepage_notepad.html">utilities/onepage_notepad.html</a><button class="open-btn" onclick="openInNewTab('utilities/onepage_notepad.html')">New tab</button><button class="download-btn" onclick="downloadFile('utilities/onepage_notepad.html','onepage_notepad.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-wallpapers">
+    <h2>wallpapers</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="wallpapers/index.html">wallpapers/index.html</a><button class="open-btn" onclick="openInNewTab('wallpapers/index.html')">New tab</button><button class="download-btn" onclick="downloadFile('wallpapers/index.html','index.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="wallpapers/wallpapers_collection.html">wallpapers/wallpapers_collection.html</a><button class="open-btn" onclick="openInNewTab('wallpapers/wallpapers_collection.html')">New tab</button><button class="download-btn" onclick="downloadFile('wallpapers/wallpapers_collection.html','wallpapers_collection.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-ZIM_TEMPLATES">
+    <h2>ZIM_TEMPLATES</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="ZIM_TEMPLATES/test2.html">ZIM_TEMPLATES/test2.html</a><button class="open-btn" onclick="openInNewTab('ZIM_TEMPLATES/test2.html')">New tab</button><button class="download-btn" onclick="downloadFile('ZIM_TEMPLATES/test2.html','test2.html')">Download</button></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a class="file-path" href="ZIM_TEMPLATES/ZeroFiveEight_new_version.html">ZIM_TEMPLATES/ZeroFiveEight_new_version.html</a><button class="open-btn" onclick="openInNewTab('ZIM_TEMPLATES/ZeroFiveEight_new_version.html')">New tab</button><button class="download-btn" onclick="downloadFile('ZIM_TEMPLATES/ZeroFiveEight_new_version.html','ZeroFiveEight_new_version.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  </div>
+</div>
+<script>
+  var first = document.querySelector('.nav-item');
+  if (first) showFolder(first.getAttribute('data-folder'));
+</script>
+</body>
+</html>
