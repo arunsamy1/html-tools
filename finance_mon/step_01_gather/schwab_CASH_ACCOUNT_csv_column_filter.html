@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schwab Checking CSV Parser</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1f2328; --muted:#656d76; --border:#d8dee4; --accent:#0b6bcb; --neg:#b42318; --pos:#1a7f37; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1117; --card:#161b22; --text:#e6edf3; --muted:#8d96a0; --border:#30363d; --accent:#4493f8; --neg:#f85149; --pos:#3fb950; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { color:var(--muted); margin:0 0 8px; }
+  ul.sub { color:var(--muted); margin:0 0 20px; padding-left:20px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px; }
+  #drop { border:2px dashed var(--border); border-radius:10px; padding:28px; text-align:center; cursor:pointer; color:var(--muted); }
+  #drop.over { border-color:var(--accent); color:var(--accent); }
+  #drop strong { color:var(--text); }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .msg { color:var(--muted); }
+  .err { color:var(--neg); }
+  .badge { display:inline-block; padding:1px 8px; border-radius:999px; border:1px solid var(--accent); color:var(--accent); font-size:12px; font-weight:600; }
+  .table-wrap { overflow:auto; max-height:65vh; border:1px solid var(--border); border-radius:8px; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { padding:6px 10px; border-bottom:1px solid var(--border); text-align:left; white-space:nowrap; }
+  th { position:sticky; top:0; background:var(--card); font-weight:600; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  td.neg { color:var(--neg); }
+  td.pos { color:var(--pos); }
+  td.action { white-space:normal; min-width:320px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Schwab Checking CSV Parser</h1>
+  <p class="sub">Converts a Schwab checking CSV. Everything runs in your browser; the file is never uploaded.</p>
+  <ul class="sub" id="formats"></ul>
+
+  <div class="card">
+    <div id="drop">
+      <strong>Drop a CSV file here</strong> or click to choose one
+      <input type="file" id="file" accept=".csv,text/csv" hidden>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="download" disabled>Download parsed CSV</button>
+      <span id="badge" class="badge" hidden></span>
+      <span id="status" class="msg">No file loaded.</span>
+    </div>
+  </div>
+
+  <div class="card" id="previewCard" hidden>
+    <div class="table-wrap"><table id="table"></table></div>
+  </div>
+</main>
+
+<script>
+// Empty columns added at the end of every output, in this order.
+const EXTRA = ["Category 2", "Category 1"];
+
+const $ = id => document.getElementById(id);
+let result = null;      // { headers, rows, note }
+let sourceName = "data";
+let suffix = "filtered";
+
+// RFC 4180-style CSV parser: handles quotes, escaped quotes, commas/newlines in fields.
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+const norm = s => s.replace(/^\uFEFF/, "").replace(/\s*\(.*?\)\s*$/, "").trim().toLowerCase();
+const isBlank = r => r.every(c => c.trim() === "");
+
+// "$1,234.56" -> 1234.56; "(5.00)" -> -5.00; blank -> null
+function toNumber(v) {
+  let s = String(v ?? "").trim();
+  if (!s) return null;
+  const paren = /^\(.*\)$/.test(s);
+  s = s.replace(/[$,()\s]/g, "");
+  const n = parseFloat(s);
+  if (isNaN(n)) return null;
+  return paren ? -Math.abs(n) : n;
+}
+
+// ---------- Fidelity ----------
+// Keeps Run Date, Action, Symbol, Type, Amount. A source header matches when its
+// name equals the wanted one, ignoring case and a trailing unit like " ($)".
+const FIDELITY = {
+  name: "Fidelity",
+  describe: "<b>Fidelity:</b> keeps Run Date, Action, Symbol, Type and Amount.",
+  suffix: "filtered",
+  WANTED: ["Run Date", "Action", "Symbol", "Type", "Amount"],
+  isHeader(r) {
+    const names = r.map(norm);
+    return this.WANTED.every(w => names.includes(w.toLowerCase()));
+  },
+  convert(rows, headerIdx) {
+    const names = rows[headerIdx].map(norm);
+    const idx = this.WANTED.map(w => names.indexOf(w.toLowerCase()));
+    const width = rows[headerIdx].length;
+    const out = [];
+    for (let i = headerIdx + 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (isBlank(r)) {
+        if (out.length) break;   // blank line after the data = start of footer text
+        continue;
+      }
+      if (r.length < width) continue; // skip stray/footer lines that aren't data rows
+      out.push([...idx.map(j => (r[j] ?? "").trim()), ...EXTRA.map(() => "")]);
+    }
+    return { headers: [...this.WANTED, ...EXTRA], rows: out, note: "" };
+  }
+};
+
+// ---------- Schwab ----------
+// Drops Status, CheckNumber, RunningBalance; renames Date -> Run Date and
+// Description -> Action; merges Withdrawal and Deposit into one signed Amount
+// (withdrawals negative, deposits positive), placed where Withdrawal/Deposit were.
+const SCHWAB = {
+  name: "Schwab",
+  describe: "<b>Schwab:</b> drops Status, CheckNumber and RunningBalance; renames Date to Run Date and Description to Action; merges Withdrawal and Deposit into one Amount (withdrawals negative).",
+  suffix: "parsed",
+  REMOVE: ["Status", "CheckNumber", "RunningBalance"],
+  RENAME: { "Date": "Run Date", "Description": "Action" },
+  WITHDRAWAL: ["Withdrawal", "Withdrawl"],   // "Withdrawl" accepted as a spelling too
+  DEPOSIT: ["Deposit"],
+  isHeader(r) {
+    const h = r.map(s => s.trim());
+    return h.includes("Date") && h.includes("Description") &&
+      h.some(x => this.WITHDRAWAL.includes(x)) && h.some(x => this.DEPOSIT.includes(x));
+  },
+  convert(rows, headerIdx) {
+    const header = rows[headerIdx].map(h => h.trim());
+    const missing = this.REMOVE.filter(h => !header.includes(h));
+    const wIdx = header.findIndex(h => this.WITHDRAWAL.includes(h));
+    const dIdx = header.findIndex(h => this.DEPOSIT.includes(h));
+    const amountAt = Math.min(wIdx, dIdx);
+
+    // Output column plan: each entry is a source index or "amount".
+    const plan = [];
+    header.forEach((h, i) => {
+      if (this.REMOVE.includes(h)) return;
+      if (i === wIdx || i === dIdx) { if (i === amountAt) plan.push("amount"); return; }
+      plan.push(i);
+    });
+
+    const headers = [...plan.map(p => p === "amount" ? "Amount" : (this.RENAME[header[p]] ?? header[p])), ...EXTRA];
+    const out = [];
+    for (const r of rows.slice(headerIdx + 1)) {
+      if (isBlank(r)) continue;
+      const w = toNumber(r[wIdx]);
+      const d = toNumber(r[dIdx]);
+      const amount = (w === null && d === null) ? "" : ((d ?? 0) - Math.abs(w ?? 0)).toFixed(2);
+      out.push([...plan.map(p => p === "amount" ? amount : (r[p] ?? "")), ...EXTRA.map(() => "")]);
+    }
+    const note = missing.length ? ` Note: column(s) not found: ${missing.join(", ")}` : "";
+    return { headers, rows: out, note };
+  }
+};
+
+// Formats this page understands, tried in order.
+const FORMATS = [SCHWAB];
+
+function filter(rows) {
+  for (let i = 0; i < rows.length; i++) {
+    const fmt = FORMATS.find(f => f.isHeader(rows[i]));
+    if (fmt) return { fmt, ...fmt.convert(rows, i) };
+  }
+  throw new Error("Could not find a " + FORMATS.map(f => f.name).join(" or ") + " header row in this file.");
+}
+
+function toCSV({ headers, rows }) {
+  const esc = v => /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  return [headers, ...rows].map(r => r.map(esc).join(",")).join("\r\n") + "\r\n";
+}
+
+function render({ headers, rows }) {
+  const t = $("table");
+  t.innerHTML = "";
+  const thead = t.createTHead().insertRow();
+  headers.forEach(h => { const th = document.createElement("th"); th.textContent = h; thead.appendChild(th); });
+  const tb = t.createTBody();
+  const amountCol = headers.indexOf("Amount");
+  rows.forEach(r => {
+    const tr = tb.insertRow();
+    r.forEach((v, j) => {
+      const td = tr.insertCell();
+      td.textContent = v;
+      if (j === amountCol) {
+        const n = parseFloat(v);
+        td.className = "num" + (isNaN(n) ? "" : n < 0 ? " neg" : n > 0 ? " pos" : "");
+      } else if (headers[j] === "Action") td.className = "action";
+    });
+  });
+  $("previewCard").hidden = false;
+}
+
+function load(file) {
+  if (!file) return;
+  sourceName = file.name.replace(/\.[^.]+$/, "");
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      result = filter(parseCSV(reader.result));
+      suffix = result.fmt.suffix;
+      render(result);
+      $("badge").textContent = result.fmt.name;
+      $("badge").hidden = FORMATS.length < 2;
+      $("status").className = "msg";
+      $("status").textContent = `${file.name}: ${result.rows.length} rows kept.${result.note}`;
+      $("download").disabled = result.rows.length === 0;
+    } catch (e) {
+      result = null;
+      $("previewCard").hidden = true;
+      $("badge").hidden = true;
+      $("download").disabled = true;
+      $("status").className = "err";
+      $("status").textContent = e.message;
+    }
+  };
+  reader.readAsText(file);
+}
+
+$("download").addEventListener("click", () => {
+  if (!result) return;
+  const blob = new Blob([toCSV(result)], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${sourceName}_${suffix}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+$("formats").innerHTML = FORMATS.map(f => `<li>${f.describe} Then adds empty ${EXTRA.join(" and ")} columns.</li>`).join("");
+
+const drop = $("drop"), input = $("file");
+drop.addEventListener("click", () => input.click());
+input.addEventListener("change", () => load(input.files[0]));
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => load(e.dataTransfer.files[0]));
+</script>
+</body>
+</html>

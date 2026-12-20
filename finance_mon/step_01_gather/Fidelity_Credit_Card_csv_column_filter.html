@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit Card CSV Column Filter</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1f2328; --muted:#656d76; --border:#d8dee4; --accent:#0b6bcb; --neg:#b42318; --pos:#1a7f37; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1117; --card:#161b22; --text:#e6edf3; --muted:#8d96a0; --border:#30363d; --accent:#4493f8; --neg:#f85149; --pos:#3fb950; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { color:var(--muted); margin:0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px; }
+  #drop { border:2px dashed var(--border); border-radius:10px; padding:28px; text-align:center; cursor:pointer; color:var(--muted); }
+  #drop.over { border-color:var(--accent); color:var(--accent); }
+  #drop strong { color:var(--text); }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .msg { color:var(--muted); }
+  .err { color:var(--neg); }
+  .table-wrap { overflow:auto; max-height:65vh; border:1px solid var(--border); border-radius:8px; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { padding:6px 10px; border-bottom:1px solid var(--border); text-align:left; white-space:nowrap; }
+  th { position:sticky; top:0; background:var(--card); font-weight:600; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  td.neg { color:var(--neg); }
+  td.pos { color:var(--pos); }
+  td.action { white-space:normal; min-width:320px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Credit Card CSV Column Filter</h1>
+  <p class="sub">Keeps only <b>Date</b>, <b>Transaction</b>, <b>Name</b> and <b>Amount</b>, then adds empty <b>Category 1</b> and <b>Category 2</b> columns. Everything runs in your browser; the file is never uploaded.</p>
+
+  <div class="card">
+    <div id="drop">
+      <strong>Drop a CSV file here</strong> or click to choose one
+      <input type="file" id="file" accept=".csv,text/csv" hidden>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button id="download" disabled>Download filtered CSV</button>
+      <span id="status" class="msg">No file loaded.</span>
+    </div>
+  </div>
+
+  <div class="card" id="previewCard" hidden>
+    <div class="table-wrap"><table id="table"></table></div>
+  </div>
+</main>
+
+<script>
+// Wanted output columns. Each matches a source header whose name equals it,
+// ignoring case and any trailing unit like " ($)" (so "Amount ($)" -> Amount).
+const WANTED = ["Date", "Transaction", "Name", "Amount"];
+// Empty columns added after the wanted ones, in this order (Category 2 is last).
+const EXTRA = ["Category 1", "Category 2"];
+
+const $ = id => document.getElementById(id);
+let result = null;      // { headers, rows }
+let sourceName = "data";
+
+// RFC 4180-style CSV parser: handles quotes, escaped quotes, commas/newlines in fields.
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+const norm = s => s.replace(/^\uFEFF/, "").replace(/\s*\(.*?\)\s*$/, "").trim().toLowerCase();
+const isBlank = r => r.every(c => c.trim() === "");
+
+function filter(rows) {
+  // Find the header row: the first row that contains every wanted column.
+  const headerIdx = rows.findIndex(r => {
+    const names = r.map(norm);
+    return WANTED.every(w => names.includes(w.toLowerCase()));
+  });
+  if (headerIdx === -1) {
+    throw new Error("Could not find a header row with all of: " + WANTED.join(", "));
+  }
+  const names = rows[headerIdx].map(norm);
+  const idx = WANTED.map(w => names.indexOf(w.toLowerCase()));
+  const width = rows[headerIdx].length;
+
+  const out = [];
+  for (let i = headerIdx + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (isBlank(r)) {
+      if (out.length) break;   // blank line after the data = start of footer text
+      continue;
+    }
+    if (r.length < width) continue; // skip stray/footer lines that aren't data rows
+    out.push([...idx.map(j => (r[j] ?? "").trim()), ...EXTRA.map(() => "")]);
+  }
+  return { headers: [...WANTED, ...EXTRA], rows: out };
+}
+
+function toCSV({ headers, rows }) {
+  const esc = v => /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  return [headers, ...rows].map(r => r.map(esc).join(",")).join("\r\n") + "\r\n";
+}
+
+function render({ headers, rows }) {
+  const t = $("table");
+  t.innerHTML = "";
+  const thead = t.createTHead().insertRow();
+  headers.forEach(h => { const th = document.createElement("th"); th.textContent = h; thead.appendChild(th); });
+  const tb = t.createTBody();
+  const amountCol = headers.indexOf("Amount");
+  rows.forEach(r => {
+    const tr = tb.insertRow();
+    r.forEach((v, j) => {
+      const td = tr.insertCell();
+      td.textContent = v;
+      if (j === amountCol) {
+        const n = parseFloat(v);
+        td.className = "num" + (isNaN(n) ? "" : n < 0 ? " neg" : n > 0 ? " pos" : "");
+      } else if (headers[j] === "Name") td.className = "action";
+    });
+  });
+  $("previewCard").hidden = false;
+}
+
+function load(file) {
+  if (!file) return;
+  sourceName = file.name.replace(/\.[^.]+$/, "");
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      result = filter(parseCSV(reader.result));
+      render(result);
+      $("status").className = "msg";
+      $("status").textContent = `${file.name}: ${result.rows.length} rows kept.`;
+      $("download").disabled = result.rows.length === 0;
+    } catch (e) {
+      result = null;
+      $("previewCard").hidden = true;
+      $("download").disabled = true;
+      $("status").className = "err";
+      $("status").textContent = e.message;
+    }
+  };
+  reader.readAsText(file);
+}
+
+$("download").addEventListener("click", () => {
+  if (!result) return;
+  const blob = new Blob([toCSV(result)], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${sourceName}_filtered.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+const drop = $("drop"), input = $("file");
+drop.addEventListener("click", () => input.click());
+input.addEventListener("change", () => load(input.files[0]));
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => load(e.dataTransfer.files[0]));
+</script>
+</body>
+</html>
