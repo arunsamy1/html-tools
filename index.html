@@ -80,7 +80,8 @@
     <div class="nav-item depth-0" data-folder="finance_eq" title="finance_eq" onclick="showFolder('finance_eq')">finance_eq</div>
     <div class="nav-item depth-0" data-folder="finance_mon" title="finance_mon" onclick="showFolder('finance_mon')">finance_mon</div>
     <div class="nav-item depth-1" data-folder="finance_mon/step_01_gather" title="finance_mon/step_01_gather" onclick="showFolder('finance_mon/step_01_gather')">step_01_gather</div>
-    <div class="nav-item depth-1" data-folder="finance_mon/step_02_generate_report" title="finance_mon/step_02_generate_report" onclick="showFolder('finance_mon/step_02_generate_report')">step_02_generate_report</div>
+    <div class="nav-item depth-1" data-folder="finance_mon/step_02_manual_categorization" title="finance_mon/step_02_manual_categorization" onclick="showFolder('finance_mon/step_02_manual_categorization')">step_02_manual_categorization</div>
+    <div class="nav-item depth-1" data-folder="finance_mon/step_03_generate_report" title="finance_mon/step_03_generate_report" onclick="showFolder('finance_mon/step_03_generate_report')">step_03_generate_report</div>
     <div class="nav-item depth-0" data-folder="fin_charts" title="fin_charts" onclick="showFolder('fin_charts')">fin_charts</div>
     <div class="nav-item depth-0" data-folder="fm_radio" title="fm_radio" onclick="showFolder('fm_radio')">fm_radio</div>
     <div class="nav-item depth-0" data-folder="hp" title="hp" onclick="showFolder('hp')">hp</div>
@@ -254,10 +255,6 @@
       <tbody>
         <tr>
           <td>1</td>
-          <td><a class="file-path" href="finance_mon/credit_card_report_generator_OLD.html">finance_mon/credit_card_report_generator_OLD.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/credit_card_report_generator_OLD.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/credit_card_report_generator_OLD.html','credit_card_report_generator_OLD.html')">Download</button></td>
-        </tr>
-        <tr>
-          <td>2</td>
           <td><a class="file-path" href="finance_mon/mortgage-report-generator.html">finance_mon/mortgage-report-generator.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/mortgage-report-generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/mortgage-report-generator.html','mortgage-report-generator.html')">Download</button></td>
         </tr>
       </tbody>
@@ -270,39 +267,51 @@
       <tbody>
         <tr>
           <td>1</td>
-          <td><a class="file-path" href="finance_mon/step_01_gather/csv_merge.html">finance_mon/step_01_gather/csv_merge.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_01_gather/csv_merge.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_01_gather/csv_merge.html','csv_merge.html')">Download</button></td>
+          <td><a class="file-path" href="finance_mon/step_01_gather/01_csv_merge.html">finance_mon/step_01_gather/01_csv_merge.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_01_gather/01_csv_merge.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_01_gather/01_csv_merge.html','01_csv_merge.html')">Download</button></td>
         </tr>
         <tr>
           <td>2</td>
-          <td><a class="file-path" href="finance_mon/step_01_gather/Fidelity_CASH_ACCOUNT_csv_column_filter.html">finance_mon/step_01_gather/Fidelity_CASH_ACCOUNT_csv_column_filter.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_01_gather/Fidelity_CASH_ACCOUNT_csv_column_filter.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_01_gather/Fidelity_CASH_ACCOUNT_csv_column_filter.html','Fidelity_CASH_ACCOUNT_csv_column_filter.html')">Download</button></td>
+          <td><a class="file-path" href="finance_mon/step_01_gather/11_Fidelity_CASH_ACCOUNT_csv_column_filter.html">finance_mon/step_01_gather/11_Fidelity_CASH_ACCOUNT_csv_column_filter.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_01_gather/11_Fidelity_CASH_ACCOUNT_csv_column_filter.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_01_gather/11_Fidelity_CASH_ACCOUNT_csv_column_filter.html','11_Fidelity_CASH_ACCOUNT_csv_column_filter.html')">Download</button></td>
         </tr>
         <tr>
           <td>3</td>
-          <td><a class="file-path" href="finance_mon/step_01_gather/Fidelity_Credit_Card_csv_column_filter.html">finance_mon/step_01_gather/Fidelity_Credit_Card_csv_column_filter.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_01_gather/Fidelity_Credit_Card_csv_column_filter.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_01_gather/Fidelity_Credit_Card_csv_column_filter.html','Fidelity_Credit_Card_csv_column_filter.html')">Download</button></td>
+          <td><a class="file-path" href="finance_mon/step_01_gather/12_Fidelity_Credit_Card_csv_column_filter.html">finance_mon/step_01_gather/12_Fidelity_Credit_Card_csv_column_filter.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_01_gather/12_Fidelity_Credit_Card_csv_column_filter.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_01_gather/12_Fidelity_Credit_Card_csv_column_filter.html','12_Fidelity_Credit_Card_csv_column_filter.html')">Download</button></td>
         </tr>
         <tr>
           <td>4</td>
-          <td><a class="file-path" href="finance_mon/step_01_gather/schwab_CASH_ACCOUNT_csv_column_filter.html">finance_mon/step_01_gather/schwab_CASH_ACCOUNT_csv_column_filter.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_01_gather/schwab_CASH_ACCOUNT_csv_column_filter.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_01_gather/schwab_CASH_ACCOUNT_csv_column_filter.html','schwab_CASH_ACCOUNT_csv_column_filter.html')">Download</button></td>
+          <td><a class="file-path" href="finance_mon/step_01_gather/21_schwab_CASH_ACCOUNT_csv_column_filter.html">finance_mon/step_01_gather/21_schwab_CASH_ACCOUNT_csv_column_filter.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_01_gather/21_schwab_CASH_ACCOUNT_csv_column_filter.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_01_gather/21_schwab_CASH_ACCOUNT_csv_column_filter.html','21_schwab_CASH_ACCOUNT_csv_column_filter.html')">Download</button></td>
         </tr>
       </tbody>
     </table>
   </div>
-  <div class="folder-panel" id="folder-finance_mon/step_02_generate_report">
-    <h2>finance_mon/step_02_generate_report</h2>
+  <div class="folder-panel" id="folder-finance_mon/step_02_manual_categorization">
+    <h2>finance_mon/step_02_manual_categorization</h2>
     <table>
       <thead><tr><th>#</th><th>File Path</th></tr></thead>
       <tbody>
         <tr>
           <td>1</td>
-          <td><a class="file-path" href="finance_mon/step_02_generate_report/cash_account_report_generator.html">finance_mon/step_02_generate_report/cash_account_report_generator.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_02_generate_report/cash_account_report_generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_02_generate_report/cash_account_report_generator.html','cash_account_report_generator.html')">Download</button></td>
+          <td><a class="file-path" href="finance_mon/step_02_manual_categorization/placeholder.html">finance_mon/step_02_manual_categorization/placeholder.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_02_manual_categorization/placeholder.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_02_manual_categorization/placeholder.html','placeholder.html')">Download</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="folder-panel" id="folder-finance_mon/step_03_generate_report">
+    <h2>finance_mon/step_03_generate_report</h2>
+    <table>
+      <thead><tr><th>#</th><th>File Path</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a class="file-path" href="finance_mon/step_03_generate_report/01_credit_card_report_generator.html">finance_mon/step_03_generate_report/01_credit_card_report_generator.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_03_generate_report/01_credit_card_report_generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_03_generate_report/01_credit_card_report_generator.html','01_credit_card_report_generator.html')">Download</button></td>
         </tr>
         <tr>
           <td>2</td>
-          <td><a class="file-path" href="finance_mon/step_02_generate_report/combined_report_generator.html">finance_mon/step_02_generate_report/combined_report_generator.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_02_generate_report/combined_report_generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_02_generate_report/combined_report_generator.html','combined_report_generator.html')">Download</button></td>
+          <td><a class="file-path" href="finance_mon/step_03_generate_report/02_cash_account_report_generator.html">finance_mon/step_03_generate_report/02_cash_account_report_generator.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_03_generate_report/02_cash_account_report_generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_03_generate_report/02_cash_account_report_generator.html','02_cash_account_report_generator.html')">Download</button></td>
         </tr>
         <tr>
           <td>3</td>
-          <td><a class="file-path" href="finance_mon/step_02_generate_report/credit_card_report_generator.html">finance_mon/step_02_generate_report/credit_card_report_generator.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_02_generate_report/credit_card_report_generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_02_generate_report/credit_card_report_generator.html','credit_card_report_generator.html')">Download</button></td>
+          <td><a class="file-path" href="finance_mon/step_03_generate_report/10_combined_report_generator.html">finance_mon/step_03_generate_report/10_combined_report_generator.html</a><button class="open-btn" onclick="openInNewTab('finance_mon/step_03_generate_report/10_combined_report_generator.html')">New tab</button><button class="download-btn" onclick="downloadFile('finance_mon/step_03_generate_report/10_combined_report_generator.html','10_combined_report_generator.html')">Download</button></td>
         </tr>
       </tbody>
     </table>
