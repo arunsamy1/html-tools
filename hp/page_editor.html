@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub Pages HP – Link Editor</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f3f4f6; color: #1f2937; }
+  header { background: #1f2937; color: #fff; padding: 14px 20px; }
+  header h1 { margin: 0; font-size: 1.2rem; font-weight: 600; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .card { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  .card h2 { margin: 0 0 14px; font-size: 1rem; }
+  label { display: block; font-weight: 500; margin: 12px 0 4px; font-size: 0.9rem; }
+  input[type=text], input[type=url], select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.95rem; }
+  .hint { font-size: 0.8rem; color: #6b7280; margin-top: 4px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button { padding: 8px 14px; font-size: 0.9rem; border: 1px solid #4f46e5; border-radius: 4px; background: #4f46e5; color: #fff; cursor: pointer; }
+  button:hover { background: #4338ca; }
+  button.secondary { background: #fff; color: #4f46e5; }
+  button.secondary:hover { background: #eef2ff; }
+  button.danger { background: #fff; color: #b91c1c; border-color: #b91c1c; padding: 3px 10px; font-size: 0.8rem; }
+  button.danger:hover { background: #fef2f2; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #status { font-size: 0.9rem; padding: 8px 12px; border-radius: 4px; display: none; margin-top: 12px; }
+  #status.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+  #status.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+  #fileName { font-size: 0.9rem; color: #374151; }
+  .page-block { margin-bottom: 16px; }
+  .page-block h3 { font-size: 0.95rem; margin: 0 0 6px; color: #4f46e5; }
+  .link-item { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f3f4f6; font-size: 0.9rem; }
+  .link-item .desc { font-weight: 500; min-width: 180px; }
+  .link-item a { flex: 1; overflow-wrap: anywhere; color: #2563eb; }
+  .empty { color: #9ca3af; font-size: 0.85rem; font-style: italic; }
+</style>
+</head>
+<body>
+<header><h1>GitHub Pages HP – Link Editor</h1></header>
+
+<div class="wrap">
+
+  <!-- Step 1: open the page -->
+  <div class="card">
+    <h2>1. Open the HTML page</h2>
+    <div class="row">
+      <button type="button" id="openBtn">Open github_pages_hp.html…</button>
+      <button type="button" class="secondary" id="newBtn">Start a new blank page</button>
+      <input type="file" id="fileInput" accept=".html,.htm" hidden>
+      <span id="fileName">No file loaded.</span>
+    </div>
+    <p class="hint">In Chrome or Edge, changes save straight back into the file you opened. In other browsers, the updated file downloads instead and you replace the old file with it yourself.</p>
+  </div>
+
+  <!-- Step 2: manage pages -->
+  <div class="card">
+    <h2>2. Manage pages</h2>
+    <div id="pageMgr"><p class="empty">Load a file to see its pages.</p></div>
+    <div class="row" style="margin-top:12px">
+      <input type="text" id="newPageName" placeholder="New page name" style="flex:1;min-width:200px">
+      <button type="button" id="addPageBtn" disabled>Add page</button>
+    </div>
+    <p class="hint">Changes go to the left menu, the top navigation bar and the page content together. You can't remove the Home page, because the site opens on it.</p>
+  </div>
+
+  <!-- Step 3: add a link -->
+  <div class="card">
+    <h2>3. Add a link</h2>
+    <form id="linkForm" autocomplete="off">
+      <label for="pageName">Page Name</label>
+      <input type="text" id="pageName" list="pageList" placeholder="e.g. Home Page, Entertainment, or a new page name" required>
+      <datalist id="pageList"></datalist>
+      <div class="hint">Pick an existing menu page, or type a new name to create a new page in the left menu.</div>
+
+      <label for="url">URL</label>
+      <input type="url" id="url" placeholder="https://example.com/" required>
+
+      <label for="desc">URL Description</label>
+      <input type="text" id="desc" placeholder="e.g. HTML Tools" required>
+
+      <div class="row" style="margin-top:16px">
+        <button type="submit" id="addBtn" disabled>Add link</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Step 3: review & save -->
+  <div class="card">
+    <h2>4. Review &amp; save</h2>
+    <div id="linkList"><p class="empty">Load a file to see its links.</p></div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" id="saveBtn" disabled>Save HTML file</button>
+      <button type="button" class="secondary" id="previewBtn" disabled>Preview in new tab</button>
+    </div>
+    <div id="status"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- Blank template (same layout as github_pages_hp.html) ---------- */
+const TEMPLATE = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub pages HP</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: grid; grid-template-rows: 60px 1fr; grid-template-columns: 220px 1fr; grid-template-areas: "top  top" "left main"; }
+  #top { grid-area: top; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #1f2937; color: #fff; border-bottom: 1px solid #111827; }
+  #top h1 { font-size: 1.2rem; font-weight: 600; }
+  #top nav a { color: #d1d5db; text-decoration: none; margin-left: 16px; font-size: 0.9rem; }
+  #top nav a:hover { color: #fff; }
+  #left { grid-area: left; background: #f3f4f6; border-right: 1px solid #d1d5db; overflow-y: auto; padding: 16px 0; }
+  #left h2 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; padding: 0 20px 8px; }
+  #left a { display: block; padding: 8px 20px; color: #374151; text-decoration: none; border-left: 3px solid transparent; }
+  #left a:hover { background: #e5e7eb; }
+  #left a.active { background: #e0e7ff; border-left-color: #4f46e5; color: #1e1b4b; font-weight: 500; }
+  #main { grid-area: main; overflow-y: auto; padding: 32px; background: #fff; }
+  #main h2 { margin-bottom: 12px; }
+  #main p { line-height: 1.6; color: #374151; margin-bottom: 12px; }
+  .link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 16px 0; }
+  .link-row a { overflow-wrap: anywhere; }
+  .link-label { font-weight: 500; }
+  .newtab-btn { padding: 4px 10px; font-size: 0.85rem; border: 1px solid #4f46e5; border-radius: 4px; background: #4f46e5; color: #fff; cursor: pointer; }
+  .newtab-btn:hover { background: #4338ca; }
+  section { display: none; }
+  section.active { display: block; }
+  #menu-toggle { display: none; background: none; border: 0; color: #fff; font-size: 1.6rem; line-height: 1; width: 44px; height: 44px; margin-left: -10px; cursor: pointer; }
+  #backdrop { display: none; }
+  @media (max-width: 700px) {
+    body { grid-template-rows: 56px 1fr; grid-template-columns: 1fr; grid-template-areas: "top" "main"; }
+    #top { padding: 0 16px; justify-content: flex-start; gap: 8px; }
+    #top nav { display: none; }
+    #menu-toggle { display: block; }
+    #left { position: fixed; top: 56px; left: 0; bottom: 0; width: 260px; max-width: 80vw; z-index: 20; transform: translateX(-100%); transition: transform 0.25s ease, visibility 0.25s; visibility: hidden; }
+    body.menu-open #left { transform: translateX(0); visibility: visible; box-shadow: 2px 0 12px rgba(0,0,0,0.15); }
+    #left a { padding: 14px 20px; }
+    #backdrop { position: fixed; inset: 56px 0 0 0; background: rgba(0,0,0,0.4); z-index: 10; }
+    body.menu-open #backdrop { display: block; }
+    #main { padding: 16px; }
+    .link-row { flex-direction: column; align-items: flex-start; }
+    .newtab-btn { padding: 12px 16px; font-size: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+  <header id="top">
+    <button id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="left">☰</button>
+    <h1>Github Pages - Home Page</h1>
+    <nav>
+      <a href="#home">Home</a>
+    </nav>
+  </header>
+
+  <aside id="left">
+    <h2>Menu</h2>
+    <a href="#home">Home Page</a>
+  </aside>
+  <div id="backdrop"></div>
+
+  <main id="main">
+    <section id="home">
+      <h2>Github Pages - Home Page</h2>
+      <p>Github Pages - Home Page</p>
+      <hr>
+    </section>
+  </main>
+
+<script>
+  function show() {
+    const id = (location.hash || "#home").slice(1);
+    const target = document.getElementById(id) ? id : "home";
+    document.querySelectorAll("section").forEach(s => s.classList.toggle("active", s.id === target));
+    document.querySelectorAll("#left a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + target));
+    document.getElementById("main").scrollTop = 0;
+  }
+  const toggle = document.getElementById("menu-toggle");
+  function setMenu(open) {
+    document.body.classList.toggle("menu-open", open);
+    toggle.setAttribute("aria-expanded", open);
+    toggle.textContent = open ? "✕" : "☰";
+    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  }
+  toggle.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+  document.getElementById("backdrop").addEventListener("click", () => setMenu(false));
+  document.querySelectorAll("#left a").forEach(a => a.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
+
+  window.addEventListener("hashchange", show);
+  show();
+<\/script>
+</body>
+</html>
+`;
+
+/* ---------- State ---------- */
+let doc = null;          // parsed target document
+let fileHandle = null;   // File System Access handle (Chrome/Edge)
+let fileName = "github_pages_hp.html";
+let dirty = false;
+
+const $ = id => document.getElementById(id);
+const canFSA = "showOpenFilePicker" in window;
+
+function setStatus(msg, ok = true) {
+  const s = $("status");
+  s.textContent = msg;
+  s.className = ok ? "ok" : "err";
+}
+
+/* ---------- Loading ---------- */
+function loadText(text, name) {
+  const parsed = new DOMParser().parseFromString(text, "text/html");
+  if (!parsed.getElementById("left") || !parsed.getElementById("main")) {
+    setStatus("This file doesn't have the expected layout (it needs #left and #main).", false);
+    return;
+  }
+  doc = parsed;
+  fileName = name;
+  dirty = false;
+  $("fileName").textContent = "Loaded: " + name;
+  ["addBtn", "addPageBtn", "saveBtn", "previewBtn"].forEach(id => $(id).disabled = false);
+  refresh();
+  setStatus("Loaded " + name + ".");
+}
+
+$("openBtn").addEventListener("click", async () => {
+  if (dirty && !confirm("You have unsaved changes. Discard them?")) return;
+  if (canFSA) {
+    try {
+      [fileHandle] = await window.showOpenFilePicker({
+        types: [{ description: "HTML", accept: { "text/html": [".html", ".htm"] } }]
+      });
+      const file = await fileHandle.getFile();
+      loadText(await file.text(), file.name);
+    } catch (e) {
+      if (e.name !== "AbortError") setStatus("Could not open the file: " + e.message, false);
+    }
+  } else {
+    $("fileInput").click();
+  }
+});
+
+$("fileInput").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  fileHandle = null;
+  loadText(await file.text(), file.name);
+  e.target.value = "";
+});
+
+$("newBtn").addEventListener("click", () => {
+  if (dirty && !confirm("You have unsaved changes. Discard them?")) return;
+  fileHandle = null;
+  loadText(TEMPLATE, "github_pages_hp.html (new)");
+  fileName = "github_pages_hp.html";
+  dirty = true;
+});
+
+/* ---------- Reading pages from the document ---------- */
+// Pages are the left-menu entries that point to a <section>.
+function getPages() {
+  const pages = [];
+  doc.querySelectorAll("#left a[href^='#']").forEach(a => {
+    const id = a.getAttribute("href").slice(1);
+    const sec = doc.getElementById(id);
+    if (sec && sec.tagName === "SECTION") pages.push({ name: a.textContent.trim(), id, section: sec });
+  });
+  return pages;
+}
+
+function findPage(name) {
+  const n = name.trim().toLowerCase();
+  return getPages().find(p => p.name.toLowerCase() === n || p.id.toLowerCase() === n);
+}
+
+/* ---------- Editing ---------- */
+function slugify(name) {
+  let base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "page";
+  let id = base, i = 2;
+  while (doc.getElementById(id)) id = base + "-" + i++;
+  return id;
+}
+
+function ws(text) { return doc.createTextNode(text); }
+
+function createPage(name) {
+  const id = slugify(name);
+
+  // Left-menu link (inserted before About/Contact if present, else at end)
+  const left = doc.getElementById("left");
+  const a = doc.createElement("a");
+  a.setAttribute("href", "#" + id);
+  a.textContent = name;
+  const before = left.querySelector("a[href='#about']") || left.querySelector("a[href='#contact']");
+  if (before) { left.insertBefore(a, before); left.insertBefore(ws("\n    "), before); }
+  else { left.appendChild(ws("  ")); left.appendChild(a); left.appendChild(ws("\n  ")); }
+
+  // Top navigation link (same placement rule)
+  const nav = doc.querySelector("#top nav");
+  if (nav) {
+    const na = doc.createElement("a");
+    na.setAttribute("href", "#" + id);
+    na.textContent = name;
+    const navBefore = nav.querySelector("a[href='#about']") || nav.querySelector("a[href='#contact']");
+    if (navBefore) { nav.insertBefore(na, navBefore); nav.insertBefore(ws("\n      "), navBefore); }
+    else {
+      while (nav.lastChild && nav.lastChild.nodeType === 3 && !nav.lastChild.textContent.trim()) nav.lastChild.remove();
+      nav.append(ws("\n      "), na, ws("\n    "));
+    }
+  }
+
+  // Section
+  const main = doc.getElementById("main");
+  const sec = doc.createElement("section");
+  sec.id = id;
+  const h2 = doc.createElement("h2");
+  h2.textContent = name;
+  sec.append(ws("\n      "), h2, ws("\n      "), doc.createElement("hr"), ws("\n    "));
+  const beforeSec = doc.getElementById("about");
+  if (beforeSec && beforeSec.parentNode === main) { main.insertBefore(sec, beforeSec); main.insertBefore(ws("\n    "), beforeSec); }
+  else { main.appendChild(ws("  ")); main.appendChild(sec); main.appendChild(ws("\n  ")); }
+
+  return { name, id, section: sec };
+}
+
+function jsString(s) {
+  return "'" + s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n|\r/g, "") + "'";
+}
+
+function addLink(section, url, desc) {
+  const row = doc.createElement("div");
+  row.className = "link-row";
+
+  const label = doc.createElement("span");
+  label.className = "link-label";
+  label.textContent = desc;
+
+  const a = doc.createElement("a");
+  a.setAttribute("href", url);
+  a.textContent = url;
+
+  const btn = doc.createElement("button");
+  btn.setAttribute("type", "button");
+  btn.className = "newtab-btn";
+  btn.setAttribute("onclick", "window.open(" + jsString(url) + ", '_blank', 'noopener')");
+  btn.textContent = "Open in new tab ↗";
+
+  row.append(ws("\n        "), label, ws("\n        "), a, ws("\n        "), btn, ws("\n      "));
+
+  // Make sure the section ends with an <hr>, then append "row + <hr>"
+  const lastEl = section.lastElementChild;
+  if (!lastEl || lastEl.tagName !== "HR") section.append(ws("\n      "), doc.createElement("hr"));
+  // drop trailing whitespace so indentation stays neat
+  while (section.lastChild && section.lastChild.nodeType === 3 && !section.lastChild.textContent.trim()) section.lastChild.remove();
+  section.append(ws("\n      "), row, ws("\n      "), doc.createElement("hr"), ws("\n    "));
+}
+
+function removeRow(row) {
+  // remove the row and the <hr> that follows it (plus whitespace in between)
+  let next = row.nextSibling;
+  while (next && next.nodeType === 3 && !next.textContent.trim()) { const n = next.nextSibling; next.remove(); next = n; }
+  if (next && next.nodeType === 1 && next.tagName === "HR") next.remove();
+  row.remove();
+}
+
+$("linkForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!doc) return;
+  const name = $("pageName").value.trim();
+  const url = $("url").value.trim();
+  const desc = $("desc").value.trim();
+  if (!/^https?:\/\//i.test(url)) { setStatus("The URL must start with http:// or https://", false); return; }
+
+  let page = findPage(name);
+  let created = false;
+  if (!page) {
+    if (!confirm('"' + name + '" is not in the menu yet. Create it as a new page?')) return;
+    page = createPage(name);
+    created = true;
+  }
+  addLink(page.section, url, desc);
+  dirty = true;
+  $("url").value = "";
+  $("desc").value = "";
+  refresh();
+  setStatus((created ? "Created page \"" + page.name + "\" and added" : "Added") +
+            " \"" + desc + "\" to " + page.name + ". Remember to save.");
+});
+
+/* ---------- Page management ---------- */
+// Remove an element plus the whitespace text node just before it.
+function removeWithWs(el) {
+  const prev = el.previousSibling;
+  if (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev.remove();
+  el.remove();
+}
+
+function menuLinks(id) {
+  return doc.querySelectorAll("#left a[href='#" + CSS.escape(id) + "'], #top nav a[href='#" + CSS.escape(id) + "']");
+}
+
+function renamePage(page, newName) {
+  menuLinks(page.id).forEach(a => {
+    // keep the short "Home" label in the top bar for the home page
+    if (!(page.id === "home" && a.closest("nav"))) a.textContent = newName;
+  });
+  const h2 = page.section.querySelector("h2");
+  if (h2) h2.textContent = newName;
+}
+
+function removePage(page) {
+  menuLinks(page.id).forEach(removeWithWs);
+  removeWithWs(page.section);
+}
+
+$("addPageBtn").addEventListener("click", () => {
+  if (!doc) return;
+  const name = $("newPageName").value.trim();
+  if (!name) { setStatus("Type a name for the new page first.", false); return; }
+  if (findPage(name)) { setStatus('A page called "' + name + '" already exists.', false); return; }
+  createPage(name);
+  dirty = true;
+  $("newPageName").value = "";
+  refresh();
+  setStatus('Added page "' + name + '". Remember to save.');
+});
+
+function renderPageMgr(pages) {
+  const box = $("pageMgr");
+  box.innerHTML = "";
+  pages.forEach(p => {
+    const item = document.createElement("div");
+    item.className = "link-item";
+    const d = document.createElement("span");
+    d.className = "desc"; d.style.flex = "1"; d.textContent = p.name;
+    const count = document.createElement("span");
+    count.className = "hint"; count.style.margin = "0";
+    const n = p.section.querySelectorAll(".link-row").length;
+    count.textContent = n + (n === 1 ? " link" : " links");
+
+    const ren = document.createElement("button");
+    ren.type = "button"; ren.className = "danger";
+    ren.style.color = "#4f46e5"; ren.style.borderColor = "#4f46e5";
+    ren.textContent = "Rename";
+    ren.addEventListener("click", () => {
+      const nn = (prompt('New name for "' + p.name + '":', p.name) || "").trim();
+      if (!nn || nn === p.name) return;
+      const clash = findPage(nn);
+      if (clash && clash.id !== p.id) { setStatus('A page called "' + nn + '" already exists.', false); return; }
+      renamePage(p, nn); dirty = true; refresh();
+      setStatus('Renamed "' + p.name + '" to "' + nn + '". Remember to save.');
+    });
+
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "danger"; del.textContent = "Remove";
+    if (p.id === "home") { del.disabled = true; del.title = "The Home page can't be removed"; }
+    del.addEventListener("click", () => {
+      const msg = 'Remove the page "' + p.name + '"' + (n ? " and its " + n + (n === 1 ? " link" : " links") : "") + "?";
+      if (!confirm(msg)) return;
+      removePage(p); dirty = true; refresh();
+      setStatus('Removed page "' + p.name + '". Remember to save.');
+    });
+
+    item.append(d, count, ren, del);
+    box.appendChild(item);
+  });
+}
+
+/* ---------- Listing ---------- */
+function refresh() {
+  const pages = getPages();
+  renderPageMgr(pages);
+  $("pageList").innerHTML = "";
+  pages.forEach(p => { const o = document.createElement("option"); o.value = p.name; $("pageList").appendChild(o); });
+
+  const list = $("linkList");
+  list.innerHTML = "";
+  pages.forEach(p => {
+    const block = document.createElement("div");
+    block.className = "page-block";
+    const h = document.createElement("h3");
+    h.textContent = p.name;
+    block.appendChild(h);
+    const rows = p.section.querySelectorAll(".link-row");
+    if (!rows.length) {
+      const e = document.createElement("p"); e.className = "empty"; e.textContent = "No links.";
+      block.appendChild(e);
+    }
+    rows.forEach(row => {
+      const label = row.querySelector(".link-label");
+      const a = row.querySelector("a");
+      const item = document.createElement("div");
+      item.className = "link-item";
+      const d = document.createElement("span"); d.className = "desc"; d.textContent = label ? label.textContent : "";
+      const link = document.createElement("a");
+      link.textContent = a ? a.getAttribute("href") : "";
+      link.href = a ? a.getAttribute("href") : "#";
+      link.target = "_blank"; link.rel = "noopener";
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "danger"; del.textContent = "Remove";
+      del.addEventListener("click", () => {
+        if (!confirm('Remove "' + d.textContent + '" from ' + p.name + '?')) return;
+        removeRow(row); dirty = true; refresh();
+        setStatus("Removed \"" + d.textContent + "\". Remember to save.");
+      });
+      item.append(d, link, del);
+      block.appendChild(item);
+    });
+    list.appendChild(block);
+  });
+}
+
+/* ---------- Saving ---------- */
+function serialize() {
+  return "<!DOCTYPE html>\n" + doc.documentElement.outerHTML + "\n";
+}
+
+function download(text) {
+  const blob = new Blob([text], { type: "text/html" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$("saveBtn").addEventListener("click", async () => {
+  const text = serialize();
+  try {
+    if (canFSA) {
+      if (!fileHandle) {
+        fileHandle = await window.showSaveFilePicker({
+          suggestedName: fileName,
+          types: [{ description: "HTML", accept: { "text/html": [".html"] } }]
+        });
+      }
+      const w = await fileHandle.createWritable();
+      await w.write(text);
+      await w.close();
+      fileName = fileHandle.name;
+      $("fileName").textContent = "Loaded: " + fileName;
+      setStatus("Saved to " + fileName + ".");
+    } else {
+      download(text);
+      setStatus("Downloaded " + fileName + ". Replace your old file with it.");
+    }
+    dirty = false;
+  } catch (e) {
+    if (e.name !== "AbortError") setStatus("Save failed: " + e.message, false);
+  }
+});
+
+$("previewBtn").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([serialize()], { type: "text/html" }));
+  window.open(url, "_blank");
+});
+
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+</script>
+</body>
+</html>
