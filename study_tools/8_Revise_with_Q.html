@@ -6,6 +6,7 @@
 <title>Revise with Q (Standalone)</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+.hidden { display: none !important; }
 
 body {
   font-family: 'Segoe UI', Tahoma, sans-serif;
@@ -19,16 +20,24 @@ body {
 
 /* ── Top bars ── */
 .top-bars {
-  max-height: 400px;
+  max-height: 600px;
   overflow: hidden;
-  transition: max-height 0.35s ease;
+  transition: max-height 0.35s ease, visibility 0.35s;
 }
-.top-bars.collapsed { max-height: 0; }
+/* visibility keeps the hidden controls out of the Tab order */
+.top-bars.collapsed { max-height: 0; visibility: hidden; }
+/* leave room for the "show bar" tab, which would cover the progress label */
+.top-bars.collapsed + .main-container { padding-top: 48px !important; }
+
+/* On wide screens these sit in the bar as ordinary controls; on phones they
+   fold away behind the More button. */
+.more-controls { display: contents; }
+.more-btn { display: none; }
 
 .header {
   background: #f5f5f5;
   border-bottom: 2px solid #0ea5e9;
-  padding: 12px max(16px, env(safe-area-inset-left));
+  padding: 4px max(16px, env(safe-area-inset-left));
   display: flex;
   align-items: center;
 }
@@ -40,7 +49,7 @@ body {
 .header h1::before { content: '💬 '; }
 .header h1 span {
   font-size: 13px;
-  color: #888;
+  color: #666;
   font-weight: 400;
   margin-left: 6px;
 }
@@ -73,11 +82,12 @@ body {
 .btn:disabled { opacity: 0.5; pointer-events: none; }
 
 .btn-primary {
-  background: #0ea5e9;
+  background: #0369a1;
+  border: 1px solid #0369a1;
   color: #fff;
 }
 .btn-primary:hover {
-  background: #38bdf8;
+  background: #075985;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(14,165,233,0.35);
 }
@@ -88,15 +98,19 @@ body {
   border: 1px solid #0ea5e9;
 }
 .btn-secondary:hover {
-  background: #0284c7;
+  background: #0369a1;
   color: #fff;
   transform: translateY(-2px);
 }
 
-.btn-success { background: #38bdf8; color: #fff; }
-.btn-success:hover { background: #7dd3fc; transform: translateY(-2px); }
+.btn:focus-visible, .collapse-btn:focus-visible, .flag-btn:focus-visible,
+.expand-fab:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
 
 .collapse-btn {
+  margin-left: auto;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -157,7 +171,7 @@ body {
   cursor: pointer;
 }
 .voice-toggle:has(input:checked) {
-  background: #0ea5e9;
+  background: #0369a1;
   color: #fff;
 }
 
@@ -166,7 +180,7 @@ body {
   position: fixed;
   top: 0;
   right: max(16px, env(safe-area-inset-right));
-  background: #0ea5e9;
+  background: #0369a1;
   color: #fff;
   border: none;
   border-radius: 0 0 20px 20px;
@@ -185,7 +199,7 @@ body {
 /* ── Main container ── */
 .main-container {
   flex: 1;
-  max-width: 1400px;
+  max-width: 1448px; /* a 1400px card plus 24px padding each side */
   width: 100%;
   margin: 0 auto;
   padding: 24px max(24px, env(safe-area-inset-left));
@@ -262,29 +276,42 @@ body {
   box-shadow: 0 2px 12px rgba(0,0,0,0.06);
   user-select: none;
 }
-/* Flag badge — shown on the card when the current line is flagged */
-.flagged-indicator {
-  display: none;
+/* Flag button — sits on the card, amber when the current item is flagged */
+.flag-btn {
   position: absolute;
   top: 14px;
-  right: 18px;
-  padding: 3px 10px;
-  background: #f59e0b;
-  color: #fff;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  background: #fff;
+  color: #555;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
-.one-liner-card.flagged { padding-top: 48px; }
-.one-liner-card.flagged .flagged-indicator { display: inline-block; }
+.flag-btn:hover { border-color: #f59e0b; background: #fff7ed; }
+.one-liner-card.flagged .flag-btn { background: #f59e0b; border-color: #f59e0b; color: #1a1a2e; }
+
+/* Text size — sets --card-scale, which every font size inside the card uses */
+.font-controls { display: flex; align-items: center; margin-left: auto; }
+.font-controls .collapse-btn { margin-left: 0; min-width: 44px; justify-content: center; font-weight: 700; }
+.font-controls .collapse-btn:disabled { opacity: 0.4; cursor: default; }
+#fontSmallerBtn { font-size: 13px; }
+#fontLargerBtn { font-size: 18px; }
+
 .one-liner-text {
-  font-size: 32px;
+  font-size: calc(32px * var(--card-scale, 1));
   font-weight: 600;
   line-height: 1.5;
   color: #1a1a2e;
   text-align: left;
   width: 100%;
+  padding-right: 44px; /* clear of the flag button */
+  overflow-wrap: anywhere;
 }
 
 /* Navigation */
@@ -295,6 +322,16 @@ body {
   flex-wrap: wrap;
 }
 .navigation-buttons .btn { min-width: 120px; }
+/* Previous and Next line up with the card's edges, Replay sits between. On
+   phones this row is fixed to the bottom of the screen instead. */
+@media (min-width: 601px) {
+  .main-nav {
+    justify-content: space-between;
+    /* Four 24px lines below the card: 76px plus the 20px gap of #oneLinerArea */
+    margin-top: 76px;
+  }
+  .main-nav .btn { flex: 0 1 auto; }
+}
 
 /* ── Toast ── */
 .toast-container {
@@ -307,6 +344,17 @@ body {
   gap: 8px;
   pointer-events: none;
 }
+/* Bottom right would cover Next, so wider screens use the empty middle of the
+   title bar. Phones keep them just above the fixed buttons. */
+@media (min-width: 601px) {
+  .toast-container {
+    top: 6px; bottom: auto;
+    left: 50%; right: auto;
+    transform: translateX(-50%);
+    align-items: center;
+    width: max-content;
+  }
+}
 .toast {
   padding: 12px 18px;
   border-radius: 8px;
@@ -317,9 +365,31 @@ body {
   box-shadow: 0 4px 16px rgba(0,0,0,0.2);
   animation: toastIn 0.25s ease;
 }
-.toast-success { background: #00a87d; }
-.toast-error   { background: #e94560; }
-.toast-info    { background: #0284c7; }
+.toast-success { background: #047857; }
+.toast-error   { background: #be123c; }
+.toast-info    { background: #0369a1; }
+
+/* Shown while a file is dragged over the page. It ignores the pointer so the
+   drag events keep coming from the page underneath. */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(3, 60, 95, 0.9);
+  outline: 3px dashed #7dd3fc;
+  outline-offset: -16px;
+  pointer-events: none;
+}
+/* Touch screens have nothing to drag from */
+@media (hover: none) { .drop-tip { display: none; } }
 
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(12px); }
@@ -333,14 +403,12 @@ body {
   .btn, .voice-toggle { flex: 1 1 calc(50% - 4px); justify-content: center; }
   .collapse-btn { flex: 0 0 auto; }
   .one-liner-card { padding: 20px; min-height: 150px; }
-  .one-liner-text { font-size: 20px; }
-  .navigation-buttons .btn { flex: 1 1 calc(50% - 5px); }
+  .one-liner-text { font-size: calc(20px * var(--card-scale, 1)); }
   .header h1 { font-size: 18px; }
   .main-container { padding: 16px max(16px, env(safe-area-inset-left)); }
 }
 @media (max-width: 480px) {
-  .one-liner-text { font-size: 18px; }
-  .navigation-buttons .btn { flex: 1 1 100%; }
+  .one-liner-text { font-size: calc(18px * var(--card-scale, 1)); }
 }
 
 
@@ -355,7 +423,7 @@ body {
 @media (max-width: 600px) {
   html { -webkit-text-size-adjust: 100%; }
 
-  .header { padding: 8px 12px !important; }
+  .header { padding: 0 12px !important; }
   .header h1 { font-size: 16px !important; }
 
   .controls-bar {
@@ -390,7 +458,7 @@ body {
   }
   .ctrl-toggle, .voice-toggle { font-size: 11px !important; gap: 4px !important; }
 
-  .main-container { padding: 10px max(10px, env(safe-area-inset-left)) !important; }
+  .main-container { padding: 10px max(10px, env(safe-area-inset-left)) 84px !important; }
 
   /* Question / card panels */
   .question-panel { padding: 14px !important; min-height: auto !important; }
@@ -401,20 +469,33 @@ body {
   }
   .options-container, .quiz-options { gap: 8px !important; }
 
-  .qa-card, .fill-card, .one-liner-card, .word-card { padding: 16px !important; min-height: auto !important; }
-  .card-question, .sentence-text, .one-liner-text, .word-text { font-size: 16px !important; }
+  .qa-card, .fill-card, .one-liner-card, .word-card { padding: 16px !important; min-height: 140px !important; }
+  .card-question, .sentence-text, .one-liner-text, .word-text { font-size: calc(16px * var(--card-scale, 1)) !important; }
   .card-answer { font-size: 14px !important; }
 
   .answer-input, .blank-slot { font-size: 14px !important; padding: 6px 8px !important; }
 
-  .action-buttons, .navigation-buttons {
-    gap: 6px !important;
-    margin-top: 12px !important;
+  /* Previous / Replay / Next: always in thumb reach */
+  .main-nav {
+    gap: 6px;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 50;
+    flex-wrap: nowrap;
+    background: #f5f5f5;
+    border-top: 1px solid #d0d0d0;
+    padding: 8px max(10px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
-  .action-buttons .btn, .navigation-buttons .btn, .navigation-buttons .voice-toggle {
-    flex: 1 1 100% !important;
-    justify-content: center !important;
-  }
+  .main-nav .btn { flex: 1 1 0 !important; min-width: 0; min-height: 48px !important; padding: 7px 4px !important; }
+
+  /* Toolbar: Import, Shuffle and More stay; the rest unfolds */
+  .controls-bar > .btn, .controls-bar > .voice-toggle { flex: 1 1 auto !important; min-height: 44px !important; }
+  .more-btn { display: inline-block; }
+  .collapse-btn { min-width: 44px !important; min-height: 44px !important; justify-content: center; }
+  .collapse-label, #fontResetBtn, .header h1 span { display: none; }
+  .more-controls { display: none; }
+  .more-controls.open { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; order: 1; }
+
   .show-answer-btn, .nav-btn { min-width: 0 !important; }
 
   .stats-bar { padding: 8px 10px !important; font-size: 11px !important; gap: 8px !important; }
@@ -434,13 +515,67 @@ body {
   .review-header h2, .empty-state h2, .quiz-summary h2 { font-size: 20px !important; }
 
   /* Toasts */
-  .toast-container { bottom: 10px !important; right: 10px !important; left: 10px !important; }
+  .toast-container { bottom: calc(76px + env(safe-area-inset-bottom)) !important; right: 10px !important; left: 10px !important; }
   .toast { max-width: 100% !important; font-size: 12.5px !important; padding: 9px 12px !important; }
 
   .jump-to-container { gap: 6px !important; }
   .score-badge { font-size: 12px !important; padding: 3px 8px !important; }
 }
+
+.empty-note { margin-top: 12px; }
+#emptyState .empty-note { font-size: 14px; }
+.empty-note a { color: #0369a1; font-weight: 600; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   DARK MODE — colours only. :where() adds no specificity, so each rule
+   replaces just its light counterpart and the hover, checked and flagged
+   states above still win.
+   ═══════════════════════════════════════════════════════════════════ */
+.theme-btn, .theme-btn + .collapse-btn { margin-left: 0; }
+
+:where(html.dark) { color-scheme: dark; }
+:where(html.dark) body { background: #0f172a; color: #e2e8f0; }
+:where(html.dark) .header,
+:where(html.dark) .controls-bar { background: #1e293b; }
+:where(html.dark) .header h1,
+:where(html.dark) #emptyState h2 { color: #f1f5f9; }
+:where(html.dark) .header h1 span,
+:where(html.dark) #emptyState,
+:where(html.dark) .collapse-btn,
+:where(html.dark) .progress-labels { color: #a8b5c7; }
+:where(html.dark) .collapse-btn:hover { background: #334155; }
+:where(html.dark) .btn-secondary,
+:where(html.dark) .voice-toggle { background: #273449; color: #e2e8f0; }
+:where(html.dark) .btn-secondary:hover { background: #0369a1; color: #fff; }
+:where(html.dark) .voice-toggle:has(input:checked) { background: #0369a1; color: #fff; }
+:where(html.dark) #voiceSelect {
+  background: #0f172a; color: #f1f5f9; border-color: #64748b;
+}
+:where(html.dark) .format-notice { background: #3b2411; border-color: #92400e; color: #fed7aa; }
+:where(html.dark) .format-notice a { color: #fbbf24; }
+:where(html.dark) .progress-bar { background: #334155; }
+:where(html.dark) .one-liner-card {
+  background: #1e293b; border-color: #334155; box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+:where(html.dark) .flag-btn { background: #273449; border-color: #64748b; color: #cbd5e1; }
+:where(html.dark) .flag-btn:hover { background: #3b2411; border-color: #f59e0b; }
+:where(html.dark) .one-liner-text { color: #f1f5f9; }
+:where(html.dark) .empty-note a { color: #38bdf8; }
+/* Previous / Replay / Next is a bar of its own only on phones */
+@media (max-width: 600px) {
+  :where(html.dark) .main-nav { background: #1e293b; border-top-color: #475569; }
+}
 </style>
+<script>
+// Runs before the page is drawn, so a dark page never flashes white first.
+// With no saved choice the theme follows the system setting.
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem('qaTheme'); } catch (err) { /* storage blocked */ }
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.classList.toggle('dark', dark);
+})();
+</script>
 </head>
 <body>
 
@@ -455,6 +590,18 @@ body {
 <div class="top-bars" id="topBars">
   <header class="header">
     <h1>Revise with Q <span>Standalone</span></h1>
+    <div class="font-controls" role="group" aria-label="Card text size">
+      <button class="collapse-btn" id="fontSmallerBtn" onclick="app.changeFontScale(-10)" title="Smaller card text (−)" aria-label="Smaller card text">A−</button>
+      <button class="collapse-btn" id="fontResetBtn" onclick="app.setFontScale(100)" title="Reset card text size (0)">100%</button>
+      <button class="collapse-btn" id="fontLargerBtn" onclick="app.changeFontScale(10)" title="Larger card text (+)" aria-label="Larger card text">A+</button>
+    </div>
+    <button class="collapse-btn theme-btn" id="themeBtn" onclick="app.toggleTheme()"></button>
+    <button class="collapse-btn" onclick="app.toggleBars()" title="Hide bar (B)" aria-label="Hide bar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="18 15 12 9 6 15"/>
+      </svg>
+      <span class="collapse-label">Hide Bar</span>
+    </button>
   </header>
 
   <div class="controls-bar">
@@ -464,34 +611,31 @@ body {
       📂 Import Text
     </button>
 
-    <div class="voice-select-wrapper">
-      <label for="voiceSelect">🔊 Voice</label>
+    <label class="voice-toggle" title="Shuffle lines">
+      <input type="checkbox" id="shuffleCheckbox" autocomplete="off" disabled onchange="app.onShuffleToggle()">
+      🔀 Shuffle
+    </label>
+
+    <button class="btn btn-secondary more-btn" id="moreBtn" onclick="app.toggleMore()" aria-expanded="false" aria-controls="moreControls">⋯ More</button>
+
+    <div class="more-controls" id="moreControls">
+    <label class="voice-toggle" title="Read lines out loud">
+      <input type="checkbox" id="voiceCheckbox" autocomplete="off" onchange="app.onVoiceToggle()">
+      🔊 Read aloud
+    </label>
+
+    <div class="voice-select-wrapper hidden" id="voiceSelectWrapper">
+      <label for="voiceSelect">Voice</label>
       <select id="voiceSelect" onchange="app.onVoiceChange()" title="English voices only">
         <option value="">Default</option>
       </select>
     </div>
 
-    <label class="voice-toggle" title="Enable / disable text-to-speech">
-      <input type="checkbox" id="voiceCheckbox" onchange="app.onVoiceToggle()">
-      🔊 Voice
-    </label>
-
-    <label class="voice-toggle" title="Shuffle lines">
-      <input type="checkbox" id="shuffleCheckbox" disabled onchange="app.onShuffleToggle()">
-      🔀 Shuffle
-    </label>
-
     <button class="btn btn-secondary" id="reviewFlaggedBtn" onclick="app.reviewFlags()" disabled>⚑ Review Flagged (0)</button>
     <button class="btn btn-secondary" id="exportFlaggedBtn" onclick="app.exportFlags()" disabled>📥 Export Flagged</button>
-
-    <button class="btn btn-secondary" onclick="app.clearAndReset()">🗑️ Clear Progress</button>
-
-    <button class="collapse-btn" onclick="app.toggleBars()" title="Hide bar (B)">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="18 15 12 9 6 15"/>
-      </svg>
-      Hide Bar
-    </button>
+    <button class="btn btn-secondary" id="resetBtn" onclick="app.resetProgress()" title="Go back to the first line; keeps the deck and flags" disabled>↺ Reset Progress</button>
+    <button class="btn btn-secondary" id="removeDeckBtn" onclick="app.removeDeck()" title="Remove the imported lines and their flags" disabled>🗑️ Remove Deck</button>
+    </div>
   </div>
 </div>
 
@@ -504,9 +648,9 @@ body {
 
   <div id="emptyState">
     <h2>Welcome to Revise with Q</h2>
-    <p>Import a <strong>.txt</strong> file with one item per line. Everything runs in this browser tab — no server needed. Each line will be displayed as a card and read aloud. Navigate with the buttons, keyboard arrows, or swipe.</p>
-    <p style="margin-top:12px;font-size:14px;color:#666">Question-and-answer files belong in
-    <a href="7_one_liner_qa.html" style="color:#0284c7;font-weight:600">Study with QA</a> — if you import one
+    <p>Import a <strong>.txt</strong> file with one item per line<span class="drop-tip">, or drop one anywhere on this page</span>. Everything runs in this browser tab — no server needed. Each line will be displayed as a card and read aloud. Navigate with the buttons, keyboard arrows, or swipe.</p>
+    <p class="empty-note">Question-and-answer files belong in
+    <a href="7_study_with_QA.html">Study with QA</a> — if you import one
     here, this app will say so rather than splitting the answers into their own cards.</p>
   </div>
 
@@ -522,18 +666,19 @@ body {
     </div>
 
     <div class="one-liner-card" id="oneLinerCard">
+      <button class="flag-btn" id="flagBtn" onclick="app.toggleFlag()" title="Flag (M)" aria-label="Flag this line" aria-pressed="false">⚑</button>
       <p class="one-liner-text" id="oneLinerText"></p>
-      <span class="flagged-indicator" id="flaggedBadge">FLAGGED</span>
     </div>
 
-    <div class="navigation-buttons">
-      <button class="btn btn-secondary" id="oneLinerPrevBtn" onclick="app.prevOneLiner()">← Previous</button>
+    <div class="navigation-buttons main-nav">
+      <button class="btn btn-secondary" id="oneLinerPrevBtn" onclick="app.prevOneLiner()" title="Previous (←)">← Previous</button>
       <button class="btn btn-secondary" onclick="app.speakLine(app.oneLinerLines[app.oneLinerIndex])" title="Replay (R)">🔊 Replay</button>
-      <button class="btn btn-success" id="flagBtn" onclick="app.toggleFlag()">⚑ Flag</button>
-      <button class="btn btn-primary"   id="oneLinerNextBtn" onclick="app.nextOneLiner()">Next →</button>
+      <button class="btn btn-primary"   id="oneLinerNextBtn" onclick="app.nextOneLiner()" title="Next (→)">Next →</button>
     </div>
   </div>
 </main>
+
+<div class="drop-overlay hidden" id="dropOverlay">📂 Drop a .txt file to import it</div>
 
 <!-- Toast container -->
 <div class="toast-container" id="toastContainer"></div>
@@ -549,6 +694,14 @@ const app = {
   flaggedReviewIndex: 0,
 
   init() {
+    this.updateThemeButton();
+    this.loadFontScale();
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+      let saved = null;
+      try { saved = localStorage.getItem('qaTheme'); } catch (err) { /* storage blocked */ }
+      if (!saved) this.setTheme(e.matches);
+    });
+
     if (speechSynthesis.onvoiceschanged !== undefined) {
       speechSynthesis.onvoiceschanged = () => this.populateVoices();
     }
@@ -561,15 +714,18 @@ const app = {
       const file = e.target.files[0];
       if (!file) return;
       e.target.value = '';
-      const reader = new FileReader();
-      reader.onload = evt => this.loadFromText(evt.target.result);
-      reader.onerror = () => this.showToast('Could not read file.', 'error');
-      reader.readAsText(file);
+      this.importFile(file);
     });
+    this.initDragAndDrop();
+    this.initGamepad();
 
     // Keyboard
     document.addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === '+' || e.key === '=') this.changeFontScale(10);
+      if (e.key === '-') this.changeFontScale(-10);
+      if (e.key === '0') this.setFontScale(100);
       if (e.key === 'b' || e.key === 'B') this.toggleBars();
       if (e.key === 'r' || e.key === 'R') this.speakLine(this.oneLinerLines[this.oneLinerIndex]);
       if (e.key === 'ArrowRight' || e.key === 'n') this.nextOneLiner();
@@ -591,6 +747,99 @@ const app = {
         dx < 0 ? this.nextOneLiner() : this.prevOneLiner();
       }
     }, { passive: true });
+  },
+
+  importFile(file) {
+    const reader = new FileReader();
+    reader.onload = evt => this.loadFromText(evt.target.result);
+    reader.onerror = () => this.showToast('Could not read file.', 'error');
+    reader.readAsText(file);
+  },
+
+  // The whole page is the drop target, for files only. Cancelling dragover and
+  // drop also stops the browser leaving the page to open the file itself.
+  initDragAndDrop() {
+    const overlay  = document.getElementById('dropOverlay');
+    const hasFiles = e => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    let   timer    = 0;
+    const hide     = () => { clearTimeout(timer); overlay.classList.add('hidden'); };
+
+    window.addEventListener('dragover', e => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      overlay.classList.remove('hidden');
+      // dragover repeats for as long as the drag is over the page. A cancelled
+      // drag may send nothing at all, so silence also closes the overlay.
+      clearTimeout(timer);
+      timer = setTimeout(hide, 1000);
+    });
+    // relatedTarget is null only when the drag leaves the window, not when it
+    // crosses from one element to the next.
+    window.addEventListener('dragleave', e => { if (!e.relatedTarget) hide(); });
+    window.addEventListener('drop', e => {
+      hide();
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      const files = [...e.dataTransfer.files];
+      if (files.length !== 1) {
+        this.showToast('Drop one file at a time.', 'error');
+        return;
+      }
+      if (!/\.txt$/i.test(files[0].name)) {
+        this.showToast('Only .txt files can be imported.', 'error');
+        return;
+      }
+      this.importFile(files[0]);
+    });
+  },
+
+  // ── Game controller (Logitech F710): X Previous, B Next ──
+
+  // Button numbers in the browser's standard layout, which the F710 uses with
+  // the switch on its edge at X. At D a browser may pass the raw numbering
+  // through instead; 046d:c219 is the F710's id in that position.
+  gamepadButtons(pad) {
+    return pad.mapping !== 'standard' && /046d.*c219/i.test(pad.id)
+      ? { prev: 0, next: 2 }
+      : { prev: 2, next: 1 };
+  },
+
+  // Controllers send no button events, so they are polled once per frame, and
+  // only while one is connected. Browsers announce a controller at its first
+  // button press after the page loads.
+  initGamepad() {
+    if (!navigator.getGamepads) return;
+    const actions = {
+      prev: () => this.prevOneLiner(),
+      next: () => this.nextOneLiner(),
+    };
+    const held = {}; // per controller, so holding a button acts only once
+    let polling = false;
+
+    const poll = () => {
+      const pads = [...navigator.getGamepads()].filter(p => p && p.connected);
+      pads.forEach(pad => {
+        const was = held[pad.index] || {};
+        const now = {};
+        Object.entries(this.gamepadButtons(pad)).forEach(([name, i]) => {
+          now[name] = !!pad.buttons[i] && pad.buttons[i].pressed;
+          if (now[name] && !was[name]) actions[name]();
+        });
+        held[pad.index] = now;
+      });
+      polling = pads.length > 0;
+      if (polling) requestAnimationFrame(poll);
+    };
+
+    window.addEventListener('gamepadconnected', () => {
+      this.showToast('Controller ready: X Previous, B Next.', 'success');
+      if (!polling) { polling = true; requestAnimationFrame(poll); }
+    });
+    window.addEventListener('gamepaddisconnected', e => {
+      delete held[e.gamepad.index];
+      this.showToast('Controller disconnected.', 'info');
+    });
   },
 
   // ── Format detection ────────────────────────────────────────
@@ -654,7 +903,7 @@ const app = {
     if (this.looksLikeQaFile(text, lines)) {
       this.showNotice('This looks like a question-and-answer file.',
         'Each question is followed by its answer, so this app would show the answers as ' +
-        'separate cards. Open it in <a href="7_one_liner_qa.html">Study with QA</a> instead — that app ' +
+        'separate cards. Open it in <a href="7_study_with_QA.html">Study with QA</a> instead — that app ' +
         'shows the question and reveals the answer.');
       this.showToast('Q&A file — open it in Study with QA.', 'error');
       return;
@@ -667,11 +916,11 @@ const app = {
     // them, so say so rather than refusing.
     if (this.looksLikeVocab(lines)) {
       this.showNotice('This looks like a vocabulary or command reference.',
-        'Loaded as one item per line. <a href="7_one_liner_qa.html">Study with QA</a> would show each ' +
+        'Loaded as one item per line. <a href="7_study_with_QA.html">Study with QA</a> would show each ' +
         'entry as a term card with the definition on reveal, and can quiz you on them.');
     } else if (lines.filter(l => l.includes('|')).length > lines.length / 2) {
       this.showNotice('This looks like a question | answer file.',
-        'Loaded as one item per line, pipes and all. <a href="7_one_liner_qa.html">Study with QA</a> ' +
+        'Loaded as one item per line, pipes and all. <a href="7_study_with_QA.html">Study with QA</a> ' +
         'would split each line into a question and a revealable answer.');
     }
   },
@@ -699,14 +948,15 @@ const app = {
     document.getElementById('oneLinerText').textContent = line;
 
     const total = lines.length;
-    const pct   = total > 1 ? Math.round((idx / (total - 1)) * 100) : 100;
+    const pct   = Math.round(((idx + 1) / total) * 100);
     document.getElementById('progressLabel').textContent = `Line ${idx + 1} of ${total}`;
     document.getElementById('progressPct').textContent   = `${pct}%`;
     document.getElementById('progressFill').style.width  = `${pct}%`;
 
     document.getElementById('oneLinerPrevBtn').disabled = idx === 0;
     document.getElementById('oneLinerNextBtn').disabled = idx === total - 1;
-    document.getElementById('shuffleCheckbox').disabled = false;
+    ['shuffleCheckbox', 'resetBtn', 'removeDeckBtn']
+      .forEach(id => { document.getElementById(id).disabled = false; });
 
     this.updateFlagUI();
 
@@ -745,7 +995,9 @@ const app = {
     const item = this.oneLinerLines[this.oneLinerIndex];
     const isFlagged = item !== undefined && this.flagged.has(this._flagKey(item));
     document.getElementById('oneLinerCard').classList.toggle('flagged', isFlagged);
-    document.getElementById('flagBtn').textContent = isFlagged ? '⚑ Unflag' : '⚑ Flag';
+    const flagBtn = document.getElementById('flagBtn');
+    flagBtn.setAttribute('aria-pressed', isFlagged);
+    flagBtn.title = isFlagged ? 'Unflag (M)' : 'Flag (M)';
     const count = this.originalLines.filter(i => this.flagged.has(this._flagKey(i))).length;
     document.getElementById('reviewFlaggedBtn').textContent = `⚑ Review Flagged (${count})`;
     document.getElementById('reviewFlaggedBtn').disabled = count === 0;
@@ -832,6 +1084,7 @@ const app = {
 
   onVoiceToggle() {
     const on = document.getElementById('voiceCheckbox').checked;
+    document.getElementById('voiceSelectWrapper').classList.toggle('hidden', !on);
     if (!on) {
       speechSynthesis.cancel();
     } else if (this.oneLinerLines.length) {
@@ -863,7 +1116,64 @@ const app = {
     document.getElementById('expandFab').classList.toggle('visible');
   },
 
-  // Fire-and-forget: POST state to server
+  // ── Theme ───────────────────────────────────────────────────
+
+  setTheme(dark) {
+    document.documentElement.classList.toggle('dark', dark);
+    this.updateThemeButton();
+  },
+
+  toggleTheme() {
+    const dark = !document.documentElement.classList.contains('dark');
+    this.setTheme(dark);
+    try { localStorage.setItem('qaTheme', dark ? 'dark' : 'light'); }
+    catch (err) { console.warn('Save theme failed:', err); }
+  },
+
+  updateThemeButton() {
+    const dark  = document.documentElement.classList.contains('dark');
+    const btn   = document.getElementById('themeBtn');
+    const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.textContent = dark ? '☀️' : '🌙';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  },
+
+  // ── Card text size, as a percentage of the normal size ──────
+
+  FONT_MIN: 70,
+  FONT_MAX: 200,
+  fontScale: 100,
+
+  changeFontScale(step) { this.setFontScale(this.fontScale + step); },
+
+  setFontScale(percent) {
+    this._applyFontScale(percent);
+    try { localStorage.setItem('qaFontScale', this.fontScale); }
+    catch (err) { console.warn('Save text size failed:', err); }
+  },
+
+  loadFontScale() {
+    let saved = 0;
+    try { saved = Number(localStorage.getItem('qaFontScale')); } catch (err) { /* storage blocked */ }
+    this._applyFontScale(saved || 100);
+  },
+
+  _applyFontScale(percent) {
+    this.fontScale = Math.min(this.FONT_MAX, Math.max(this.FONT_MIN, percent));
+    document.documentElement.style.setProperty('--card-scale', this.fontScale / 100);
+    document.getElementById('fontResetBtn').textContent = `${this.fontScale}%`;
+    document.getElementById('fontResetBtn').setAttribute('aria-label', `Card text size ${this.fontScale}%, reset to normal`);
+    document.getElementById('fontSmallerBtn').disabled = this.fontScale <= this.FONT_MIN;
+    document.getElementById('fontLargerBtn').disabled  = this.fontScale >= this.FONT_MAX;
+  },
+
+  // Phones only — wider screens always show these controls.
+  toggleMore() {
+    const open = document.getElementById('moreControls').classList.toggle('open');
+    document.getElementById('moreBtn').setAttribute('aria-expanded', open);
+  },
+
   // ── State (persisted to localStorage — no server involved) ──
 
   saveState() {
@@ -898,8 +1208,17 @@ const app = {
     }
   },
 
-  clearAndReset() {
-    if (!confirm('Clear all progress and start over?')) return;
+  // Progress here is only the position, so there is nothing to confirm.
+  resetProgress() {
+    if (!this.oneLinerLines.length) return;
+    this.oneLinerIndex = 0;
+    this.renderOneLinerCard(true);
+    this.saveState();
+    this.showToast('Back to the first line.', 'info');
+  },
+
+  removeDeck() {
+    if (!confirm('Remove this deck and its flags?')) return;
     try { localStorage.removeItem(this.STATE_KEY); } catch (err) { console.warn('Clear state failed:', err); }
     location.reload();
   },

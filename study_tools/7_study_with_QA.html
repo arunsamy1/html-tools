@@ -6,6 +6,7 @@
 <title>Study with QA (Standalone)</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+.hidden { display: none !important; }
 
 body {
   font-family: 'Segoe UI', Tahoma, sans-serif;
@@ -18,22 +19,30 @@ body {
 }
 
 .top-bars {
-  max-height: 400px;
+  max-height: 600px;
   overflow: hidden;
-  transition: max-height 0.35s ease;
+  transition: max-height 0.35s ease, visibility 0.35s;
 }
-.top-bars.collapsed { max-height: 0; }
+/* visibility keeps the hidden controls out of the Tab order */
+.top-bars.collapsed { max-height: 0; visibility: hidden; }
+/* leave room for the "show bar" tab, which would cover the progress label */
+.top-bars.collapsed + .main-container { padding-top: 48px !important; }
+
+/* On wide screens these sit in the bar as ordinary controls; on phones they
+   fold away behind the More button. */
+.more-controls { display: contents; }
+.more-btn { display: none; }
 
 .header {
   background: #f5f5f5;
   border-bottom: 2px solid #0ea5e9;
-  padding: 12px max(16px, env(safe-area-inset-left));
+  padding: 4px max(16px, env(safe-area-inset-left));
   display: flex;
   align-items: center;
 }
 .header h1 { font-size: 22px; font-weight: 700; color: #1a1a2e; }
 .header h1::before { content: '❓ '; }
-.header h1 span { font-size: 13px; color: #888; font-weight: 400; margin-left: 6px; }
+.header h1 span { font-size: 13px; color: #666; font-weight: 400; margin-left: 6px; }
 
 .controls-bar {
   background: #f5f5f5;
@@ -61,16 +70,20 @@ body {
 .btn:active { transform: scale(0.96); }
 .btn:disabled { opacity: 0.5; pointer-events: none; }
 
-.btn-primary { background: #0ea5e9; color: #fff; }
-.btn-primary:hover { background: #38bdf8; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(14,165,233,0.35); }
+.btn-primary { background: #0369a1; border: 1px solid #0369a1; color: #fff; }
+.btn-primary:hover { background: #075985; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(14,165,233,0.35); }
 
 .btn-secondary { background: #f0f0f0; color: #1a1a2e; border: 1px solid #0ea5e9; }
-.btn-secondary:hover { background: #0284c7; color: #fff; transform: translateY(-2px); }
+.btn-secondary:hover { background: #0369a1; color: #fff; transform: translateY(-2px); }
 
-.btn-success { background: #38bdf8; color: #fff; }
-.btn-success:hover { background: #7dd3fc; transform: translateY(-2px); }
+.btn:focus-visible, .collapse-btn:focus-visible, .flag-btn:focus-visible,
+.quiz-option:focus-visible, .expand-fab:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
 
 .collapse-btn {
+  margin-left: auto;
   background: transparent;
   border: none;
   cursor: pointer;
@@ -123,13 +136,13 @@ body {
   white-space: nowrap;
 }
 .voice-toggle input[type="checkbox"] { width: 18px; height: 18px; accent-color: #0ea5e9; cursor: pointer; }
-.voice-toggle:has(input:checked) { background: #0ea5e9; color: #fff; }
+.voice-toggle:has(input:checked) { background: #0369a1; color: #fff; }
 
 .expand-fab {
   position: fixed;
   top: 0;
   right: max(16px, env(safe-area-inset-right));
-  background: #0ea5e9;
+  background: #0369a1;
   color: #fff;
   border: none;
   border-radius: 0 0 20px 20px;
@@ -146,7 +159,7 @@ body {
 
 .main-container {
   flex: 1;
-  max-width: 1400px;
+  max-width: 1448px; /* a 1400px card plus 24px padding each side */
   width: 100%;
   margin: 0 auto;
   padding: 24px max(24px, env(safe-area-inset-left));
@@ -188,7 +201,7 @@ body {
   padding: 10px 14px;
   font-size: 13px;
   text-align: left;
-  max-width: 480px;
+  max-width: min(480px, 100%);
   overflow-x: auto;
 }
 
@@ -231,15 +244,17 @@ body {
   text-transform: uppercase;
   margin-bottom: 8px;
 }
-.card-label-q { color: #0284c7; }
-.card-label-a { color: #38bdf8; }
+.card-label-q { color: #0369a1; }
+.card-label-a { color: #0369a1; }
 
 .card-question {
-  font-size: 28px;
+  font-size: calc(28px * var(--card-scale, 1));
   font-weight: 600;
   color: #1a1a2e;
   line-height: 1.4;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-right: 44px; /* clear of the flag button */
 }
 
 .answer-section {
@@ -255,11 +270,12 @@ body {
 }
 
 .card-answer {
-  font-size: 24px;
+  font-size: calc(24px * var(--card-scale, 1));
   font-weight: 500;
   color: #333;
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   max-height: 45vh;
   overflow-y: auto;
   padding-right: 4px;
@@ -268,32 +284,43 @@ body {
    11_multi_liner_qa.txt — reads better smaller and looser. These are the
    sizes the former Multi Liner QA app used; applied per card, so a one-word
    answer keeps the large type. */
-.qa-card.long-answer .card-question { font-size: 24px; }
-.qa-card.long-answer .card-answer   { font-size: 18px; line-height: 1.65; }
+.qa-card.long-answer .card-question { font-size: calc(24px * var(--card-scale, 1)); }
+.qa-card.long-answer .card-answer   { font-size: calc(18px * var(--card-scale, 1)); line-height: 1.65; }
 
 .reveal-hint {
   position: absolute;
   bottom: 14px;
   right: 18px;
   font-size: 12px;
-  color: #aaa;
+  color: #666;
 }
 
-/* Flag badge — shown on the card when the current item is flagged */
-.flagged-indicator {
-  display: none;
+/* Flag button — sits on the card, amber when the current item is flagged */
+.flag-btn {
   position: absolute;
   top: 14px;
-  right: 18px;
-  padding: 3px 10px;
-  background: #f59e0b;
-  color: #fff;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  background: #fff;
+  color: #555;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
-.qa-card.flagged .flagged-indicator { display: inline-block; }
+.flag-btn:hover { border-color: #f59e0b; background: #fff7ed; }
+.qa-card.flagged .flag-btn { background: #f59e0b; border-color: #f59e0b; color: #1a1a2e; }
+
+/* Text size — sets --card-scale, which every font size inside the card uses */
+.font-controls { display: flex; align-items: center; margin-left: auto; }
+.font-controls .collapse-btn { margin-left: 0; min-width: 44px; justify-content: center; font-weight: 700; }
+.font-controls .collapse-btn:disabled { opacity: 0.4; cursor: default; }
+#fontSmallerBtn { font-size: 13px; }
+#fontLargerBtn { font-size: 18px; }
 
 /* ── Fill-in-the-blank items (merged in from the former Fill In The Blanks app) ── */
 .blank-slot {
@@ -301,13 +328,13 @@ body {
   min-width: 100px;
   padding: 0 8px;
   border-bottom: 3px solid #0ea5e9;
-  color: #0ea5e9;
+  color: #0369a1;
   font-weight: 700;
   text-align: center;
 }
-.blank-slot.correct  { border-color: #00a87d; color: #00a87d; }
-.blank-slot.wrong    { border-color: #e94560; color: #e94560; }
-.blank-slot.revealed { border-color: #f59e0b; color: #f59e0b; }
+.blank-slot.correct  { border-color: #047857; color: #047857; }
+.blank-slot.wrong    { border-color: #be123c; color: #be123c; }
+.blank-slot.revealed { border-color: #f59e0b; color: #b45309; }
 
 .answer-row {
   display: flex;
@@ -324,7 +351,7 @@ body {
   padding: 12px 14px;
   border: 2px solid #e0e0e0;
   border-radius: 8px;
-  font-size: 17px;
+  font-size: calc(17px * var(--card-scale, 1));
   font-family: inherit;
   color: #1a1a2e;
 }
@@ -334,22 +361,22 @@ body {
   margin-top: 22px;
   padding: 14px 18px;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: calc(16px * var(--card-scale, 1));
   font-weight: 600;
   width: 100%;
   cursor: auto;
   user-select: text;
 }
 .feedback-row.hidden { display: none; }
-.feedback-row.feedback-correct { background: #e6fff8; color: #00a87d; }
-.feedback-row.feedback-wrong   { background: #fff0f3; color: #e94560; }
+.feedback-row.feedback-correct { background: #e6fff8; color: #047857; }
+.feedback-row.feedback-wrong   { background: #fff0f3; color: #be123c; }
 
 .score-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 2px 10px;
-  background: #0284c7;
+  background: #0369a1;
   color: #fff;
   border-radius: 20px;
   font-size: 13px;
@@ -375,20 +402,21 @@ body {
   border-radius: 8px;
   background: #fff;
   cursor: pointer;
-  font-size: 17px;
+  font-size: calc(17px * var(--card-scale, 1));
   text-align: left;
   transition: border-color 0.15s, background 0.15s;
   color: #1a1a2e;
   font-family: inherit;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   max-height: 24vh;
   overflow: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 .quiz-option:hover:not(:disabled) { border-color: #0ea5e9; background: #f0f9ff; }
-.quiz-option.correct { border-color: #00a87d; background: #e6fff8; color: #00a87d; font-weight: 600; }
-.quiz-option.wrong   { border-color: #e94560; background: #fff0f3; color: #e94560; }
+.quiz-option.correct { border-color: #047857; background: #e6fff8; color: #047857; font-weight: 600; }
+.quiz-option.wrong   { border-color: #be123c; background: #fff0f3; color: #be123c; }
 .quiz-option:disabled { cursor: default; }
 
 .quiz-summary {
@@ -402,8 +430,11 @@ body {
   text-align: center;
 }
 .quiz-summary.hidden { display: none; }
+/* The results take the card's place rather than opening below it */
+#cardArea.summary-open > :not(.quiz-summary) { display: none; }
+.quiz-summary h2:focus { outline: none; }
 .quiz-summary h2 { font-size: 30px; color: #1a1a2e; margin-bottom: 8px; }
-.quiz-summary .score-big { font-size: 66px; font-weight: 700; color: #0ea5e9; line-height: 1; margin: 18px 0 10px; }
+.quiz-summary .score-big { font-size: 66px; font-weight: 700; color: #0369a1; line-height: 1; margin: 18px 0 10px; }
 .quiz-summary .score-pct { font-size: 22px; color: #666; margin-bottom: 8px; }
 .quiz-summary .score-msg { font-size: 17px; color: #1a1a2e; margin-bottom: 26px; }
 .quiz-summary-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
@@ -418,7 +449,7 @@ body {
   font-size: 14px;
   text-align: center;
 }
-.jump-to-container .btn { min-width: 0; padding: 8px 14px; font-size: 14px; }
+.navigation-buttons .jump-to-container .btn { min-width: 0; padding: 8px 14px; font-size: 14px; }
 
 .navigation-buttons {
   display: flex;
@@ -427,6 +458,31 @@ body {
   flex-wrap: wrap;
 }
 .navigation-buttons .btn { min-width: 120px; }
+/* On phones the two groups stay apart: .main-nav is fixed to the bottom of the
+   screen. Everywhere else they join up into a single row. */
+.nav-row { display: contents; }
+@media (min-width: 601px) {
+  .nav-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    /* Four 24px lines below the card: 76px plus the 20px gap of #cardArea */
+    margin-top: 76px;
+  }
+  .nav-row .navigation-buttons { display: contents; }
+  /* Previous and Next line up with the card's edges, the rest sits between */
+  #prevBtn { order: -2; margin-right: auto; }
+  #firstBtn { order: -1; }
+  #nextBtn { order: 1; margin-left: auto; }
+  /* A quiz has no Previous; keeping its space leaves the middle centred */
+  #prevBtn.hidden { display: inline-block !important; visibility: hidden; }
+}
+/* Tighter buttons keep the row whole on tablets and small windows */
+@media (min-width: 601px) and (max-width: 1000px) {
+  .nav-row .btn { min-width: 0; padding: 8px 10px; flex: 0 1 auto; }
+}
 
 .toast-container {
   position: fixed;
@@ -438,6 +494,17 @@ body {
   gap: 8px;
   pointer-events: none;
 }
+/* Bottom right would cover Next, so wider screens use the empty middle of the
+   title bar. Phones keep them just above the fixed buttons. */
+@media (min-width: 601px) {
+  .toast-container {
+    top: 6px; bottom: auto;
+    left: 50%; right: auto;
+    transform: translateX(-50%);
+    align-items: center;
+    width: max-content;
+  }
+}
 .toast {
   padding: 12px 18px;
   border-radius: 8px;
@@ -448,9 +515,31 @@ body {
   box-shadow: 0 4px 16px rgba(0,0,0,0.2);
   animation: toastIn 0.25s ease;
 }
-.toast-success { background: #00a87d; }
-.toast-error   { background: #e94560; }
-.toast-info    { background: #0284c7; }
+.toast-success { background: #047857; }
+.toast-error   { background: #be123c; }
+.toast-info    { background: #0369a1; }
+
+/* Shown while a file is dragged over the page. It ignores the pointer so the
+   drag events keep coming from the page underneath. */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(3, 60, 95, 0.9);
+  outline: 3px dashed #7dd3fc;
+  outline-offset: -16px;
+  pointer-events: none;
+}
+/* Touch screens have nothing to drag from */
+@media (hover: none) { .drop-tip { display: none; } }
 
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(12px); }
@@ -463,18 +552,15 @@ body {
   .btn, .voice-toggle { flex: 1 1 calc(50% - 4px); justify-content: center; }
   .collapse-btn { flex: 0 0 auto; }
   .qa-card { padding: 20px; min-height: 260px; }
-  .card-question { font-size: 20px; }
-  .card-answer { font-size: 17px; max-height: 38vh; }
-  .qa-card.long-answer .card-question { font-size: 19px; }
-  .qa-card.long-answer .card-answer   { font-size: 16px; }
-  .navigation-buttons .btn { flex: 1 1 calc(50% - 5px); }
+  .card-question { font-size: calc(20px * var(--card-scale, 1)); }
+  .card-answer { font-size: calc(17px * var(--card-scale, 1)); max-height: 38vh; }
+  .qa-card.long-answer .card-question { font-size: calc(19px * var(--card-scale, 1)); }
+  .qa-card.long-answer .card-answer   { font-size: calc(16px * var(--card-scale, 1)); }
   .header h1 { font-size: 18px; }
   .main-container { padding: 16px max(16px, env(safe-area-inset-left)); }
 }
 @media (max-width: 480px) {
-  .card-question { font-size: 18px; }
-  .navigation-buttons .btn { flex: 1 1 100%; }
-  .jump-to-container { flex: 1 1 100%; justify-content: center; }
+  .card-question { font-size: calc(18px * var(--card-scale, 1)); }
 }
 
 
@@ -489,7 +575,7 @@ body {
 @media (max-width: 600px) {
   html { -webkit-text-size-adjust: 100%; }
 
-  .header { padding: 8px 12px !important; }
+  .header { padding: 0 12px !important; }
   .header h1 { font-size: 16px !important; }
 
   .controls-bar {
@@ -524,35 +610,53 @@ body {
   }
   .ctrl-toggle, .voice-toggle { font-size: 11px !important; gap: 4px !important; }
 
-  .main-container { padding: 10px max(10px, env(safe-area-inset-left)) !important; }
+  .main-container { padding: 10px max(10px, env(safe-area-inset-left)) 84px !important; }
 
   /* Question / card panels */
   .question-panel { padding: 14px !important; min-height: auto !important; }
   .question-text { font-size: 15px !important; margin-bottom: 14px !important; }
   .option-btn, .quiz-option {
     padding: 9px 11px !important;
-    font-size: 13px !important;
+    font-size: calc(13px * var(--card-scale, 1)) !important;
   }
   .options-container, .quiz-options { gap: 8px !important; }
 
-  .qa-card, .fill-card, .one-liner-card, .word-card { padding: 16px !important; min-height: auto !important; }
-  .card-question, .sentence-text, .one-liner-text, .word-text { font-size: 16px !important; }
-  .card-answer { font-size: 14px !important; }
+  .qa-card, .fill-card, .one-liner-card, .word-card { padding: 16px 16px 40px !important; min-height: 200px !important; }
+  .card-question, .sentence-text, .one-liner-text, .word-text { font-size: calc(16px * var(--card-scale, 1)) !important; }
+  .card-answer { font-size: calc(14px * var(--card-scale, 1)) !important; }
 
-  .answer-input, .blank-slot { font-size: 14px !important; padding: 6px 8px !important; }
+  .answer-input, .blank-slot { font-size: calc(14px * var(--card-scale, 1)) !important; padding: 6px 8px !important; }
 
-  .action-buttons, .navigation-buttons {
-    gap: 6px !important;
-    margin-top: 12px !important;
+  /* First / Replay / Jump: one compact row */
+  .navigation-buttons { gap: 6px !important; }
+  .extra-nav .btn { flex: 1 1 auto !important; min-width: 0; }
+  .extra-nav .jump-to-container { flex: 1 1 auto; }
+
+  /* Previous / Show Answer / Next: always in thumb reach */
+  .main-nav {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 50;
+    flex-wrap: nowrap;
+    background: #f5f5f5;
+    border-top: 1px solid #d0d0d0;
+    padding: 8px max(10px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
-  .action-buttons .btn, .navigation-buttons .btn, .navigation-buttons .voice-toggle {
-    flex: 1 1 100% !important;
-    justify-content: center !important;
-  }
+  .main-nav .btn { flex: 1 1 0 !important; min-width: 0; min-height: 48px !important; padding: 7px 4px !important; }
+  .main-nav #showAnswerBtn { flex-grow: 1.3 !important; }
+
+  /* Toolbar: Import, Quiz and More stay; the rest unfolds */
+  .controls-bar > .btn, .controls-bar > .voice-toggle { flex: 1 1 auto !important; min-height: 44px !important; }
+  .more-btn { display: inline-block; }
+  .collapse-btn { min-width: 44px !important; min-height: 44px !important; justify-content: center; }
+  .collapse-label, #fontResetBtn, .header h1 span { display: none; }
+  .more-controls { display: none; }
+  .more-controls.open { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; order: 1; }
+
   .show-answer-btn, .nav-btn { min-width: 0 !important; }
 
   .stats-bar { padding: 8px 10px !important; font-size: 11px !important; gap: 8px !important; }
-  .feedback-panel, .feedback-row { font-size: 12.5px !important; padding: 8px 10px !important; }
+  .feedback-panel, .feedback-row { font-size: calc(12.5px * var(--card-scale, 1)) !important; padding: 8px 10px !important; }
   .progress-text, .progress-labels { font-size: 12px !important; }
 
   /* Modals / popups */
@@ -568,13 +672,91 @@ body {
   .review-header h2, .empty-state h2, .quiz-summary h2 { font-size: 20px !important; }
 
   /* Toasts */
-  .toast-container { bottom: 10px !important; right: 10px !important; left: 10px !important; }
+  .toast-container { bottom: calc(76px + env(safe-area-inset-bottom)) !important; right: 10px !important; left: 10px !important; }
   .toast { max-width: 100% !important; font-size: 12.5px !important; padding: 9px 12px !important; }
 
   .jump-to-container { gap: 6px !important; }
   .score-badge { font-size: 12px !important; padding: 3px 8px !important; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   DARK MODE — colours only. :where() adds no specificity, so each rule
+   replaces just its light counterpart and the hover, checked and flagged
+   states above still win.
+   ═══════════════════════════════════════════════════════════════════ */
+.theme-btn, .theme-btn + .collapse-btn { margin-left: 0; }
+
+:where(html.dark) { color-scheme: dark; }
+:where(html.dark) body { background: #0f172a; color: #e2e8f0; }
+:where(html.dark) .header,
+:where(html.dark) .controls-bar { background: #1e293b; }
+/* Previous / Show Answer / Next is a bar of its own only on phones */
+@media (max-width: 600px) {
+  :where(html.dark) .main-nav { background: #1e293b; border-top-color: #475569; }
+}
+:where(html.dark) .header h1,
+:where(html.dark) #emptyState h2,
+:where(html.dark) .quiz-summary h2,
+:where(html.dark) .quiz-summary .score-msg,
+:where(html.dark) .card-question { color: #f1f5f9; }
+:where(html.dark) .card-answer { color: #e2e8f0; }
+:where(html.dark) .header h1 span,
+:where(html.dark) #emptyState,
+:where(html.dark) .collapse-btn,
+:where(html.dark) .progress-labels,
+:where(html.dark) .reveal-hint,
+:where(html.dark) .quiz-summary .score-pct { color: #a8b5c7; }
+:where(html.dark) .collapse-btn:hover { background: #334155; }
+
+:where(html.dark) .btn-secondary,
+:where(html.dark) .voice-toggle { background: #273449; color: #e2e8f0; }
+:where(html.dark) .btn-secondary:hover { background: #0369a1; color: #fff; }
+:where(html.dark) .voice-toggle:has(input:checked) { background: #0369a1; color: #fff; }
+:where(html.dark) #voiceSelect,
+:where(html.dark) .answer-input,
+:where(html.dark) .jump-to-container input {
+  background: #0f172a; color: #f1f5f9; border-color: #64748b;
+}
+:where(html.dark) .answer-input:focus { border-color: #38bdf8; }
+
+:where(html.dark) #emptyState code,
+:where(html.dark) #emptyState pre { background: #1e293b; color: #e2e8f0; }
+:where(html.dark) .format-notice { background: #3b2411; border-color: #92400e; color: #fed7aa; }
+:where(html.dark) .format-notice a { color: #fbbf24; }
+
+:where(html.dark) .progress-bar { background: #334155; }
+:where(html.dark) .qa-card,
+:where(html.dark) .quiz-summary {
+  background: #1e293b; border-color: #334155; box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+:where(html.dark) .card-divider { background: #334155; }
+:where(html.dark) .card-label-q,
+:where(html.dark) .card-label-a,
+:where(html.dark) .blank-slot,
+:where(html.dark) .quiz-summary .score-big { color: #38bdf8; }
+:where(html.dark) .flag-btn { background: #273449; border-color: #64748b; color: #cbd5e1; }
+:where(html.dark) .flag-btn:hover { background: #3b2411; border-color: #f59e0b; }
+
+:where(html.dark) .quiz-option { background: #273449; border-color: #475569; color: #e2e8f0; }
+:where(html.dark) .quiz-option:hover:not(:disabled) { background: #0c4a6e; border-color: #38bdf8; }
+:where(html.dark) .quiz-option.correct { background: #064e3b; border-color: #34d399; color: #a7f3d0; }
+:where(html.dark) .quiz-option.wrong { background: #4c1424; border-color: #fb7185; color: #fecdd3; }
+:where(html.dark) .feedback-row.feedback-correct { background: #064e3b; color: #a7f3d0; }
+:where(html.dark) .feedback-row.feedback-wrong { background: #4c1424; color: #fecdd3; }
+:where(html.dark) .blank-slot.correct { border-color: #34d399; color: #34d399; }
+:where(html.dark) .blank-slot.wrong { border-color: #fb7185; color: #fb7185; }
+:where(html.dark) .blank-slot.revealed { border-color: #fbbf24; color: #fbbf24; }
 </style>
+<script>
+// Runs before the page is drawn, so a dark page never flashes white first.
+// With no saved choice the theme follows the system setting.
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem('qaTheme'); } catch (err) { /* storage blocked */ }
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.classList.toggle('dark', dark);
+})();
+</script>
 </head>
 <body>
 
@@ -587,49 +769,58 @@ body {
 <div class="top-bars" id="topBars">
   <header class="header">
     <h1>Study with QA <span>Standalone</span></h1>
+    <div class="font-controls" role="group" aria-label="Card text size">
+      <button class="collapse-btn" id="fontSmallerBtn" onclick="app.changeFontScale(-10)" title="Smaller card text (−)" aria-label="Smaller card text">A−</button>
+      <button class="collapse-btn" id="fontResetBtn" onclick="app.setFontScale(100)" title="Reset card text size (0)">100%</button>
+      <button class="collapse-btn" id="fontLargerBtn" onclick="app.changeFontScale(10)" title="Larger card text (+)" aria-label="Larger card text">A+</button>
+    </div>
+    <button class="collapse-btn theme-btn" id="themeBtn" onclick="app.toggleTheme()"></button>
+    <button class="collapse-btn" onclick="app.toggleBars()" title="Hide bar (B)" aria-label="Hide bar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="18 15 12 9 6 15"/>
+      </svg>
+      <span class="collapse-label">Hide Bar</span>
+    </button>
   </header>
   <div class="controls-bar">
     <input type="file" id="fileInput" accept=".txt,.csv" style="display:none">
     <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">📂 Import Text</button>
 
-    <div class="voice-select-wrapper">
-      <label for="voiceSelect">🔊 Voice</label>
+    <label class="voice-toggle" title="Multiple-choice quiz over the loaded cards">
+      <input type="checkbox" id="quizCheckbox" autocomplete="off" disabled onchange="app.onQuizToggle()">
+      🎯 Quiz
+    </label>
+
+    <button class="btn btn-secondary more-btn" id="moreBtn" onclick="app.toggleMore()" aria-expanded="false" aria-controls="moreControls">⋯ More</button>
+
+    <div class="more-controls" id="moreControls">
+    <label class="voice-toggle" title="Shuffle cards">
+      <input type="checkbox" id="shuffleCheckbox" autocomplete="off" disabled onchange="app.onShuffleToggle()">
+      🔀 Shuffle
+    </label>
+
+    <label class="voice-toggle" title="Show the answer first and guess the question">
+      <input type="checkbox" id="swapCheckbox" autocomplete="off" disabled onchange="app.onSwapToggle()">
+      🔄 Swap
+    </label>
+
+    <label class="voice-toggle" title="Read cards out loud">
+      <input type="checkbox" id="voiceCheckbox" autocomplete="off" onchange="app.onVoiceToggle()">
+      🔊 Read aloud
+    </label>
+
+    <div class="voice-select-wrapper hidden" id="voiceSelectWrapper">
+      <label for="voiceSelect">Voice</label>
       <select id="voiceSelect" onchange="app.onVoiceChange()" title="English voices only">
         <option value="">Default</option>
       </select>
     </div>
 
-    <label class="voice-toggle" title="Enable / disable text-to-speech">
-      <input type="checkbox" id="voiceCheckbox" onchange="app.onVoiceToggle()">
-      🔊 Voice
-    </label>
-
-    <label class="voice-toggle" title="Shuffle cards">
-      <input type="checkbox" id="shuffleCheckbox" disabled onchange="app.onShuffleToggle()">
-      🔀 Shuffle
-    </label>
-
-    <label class="voice-toggle" title="Show the answer first and guess the question">
-      <input type="checkbox" id="swapCheckbox" disabled onchange="app.onSwapToggle()">
-      🔄 Swap
-    </label>
-
-    <label class="voice-toggle" title="Multiple-choice quiz over the loaded cards">
-      <input type="checkbox" id="quizCheckbox" disabled onchange="app.onQuizToggle()">
-      🎯 Quiz
-    </label>
-
     <button class="btn btn-secondary" id="reviewFlaggedBtn" onclick="app.reviewFlags()" disabled>⚑ Review Flagged (0)</button>
     <button class="btn btn-secondary" id="exportFlaggedBtn" onclick="app.exportFlags()" disabled>📥 Export Flagged</button>
-
-    <button class="btn btn-secondary" onclick="app.clearAndReset()">🗑️ Clear Progress</button>
-
-    <button class="collapse-btn" onclick="app.toggleBars()" title="Hide bar (B)">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="18 15 12 9 6 15"/>
-      </svg>
-      Hide Bar
-    </button>
+    <button class="btn btn-secondary" id="resetBtn" onclick="app.resetProgress()" title="Clear answers and go back to the first card; keeps the deck and flags" disabled>↺ Reset Progress</button>
+    <button class="btn btn-secondary" id="removeDeckBtn" onclick="app.removeDeck()" title="Remove the imported deck, its answers and flags" disabled>🗑️ Remove Deck</button>
+    </div>
   </div>
 </div>
 
@@ -641,7 +832,7 @@ body {
 
   <div id="emptyState">
     <h2>Welcome to Study with QA</h2>
-    <p>Import a <strong>.txt</strong> or <strong>.csv</strong> file — everything runs in this
+    <p>Import a <strong>.txt</strong> or <strong>.csv</strong> file<span class="drop-tip">, or drop one anywhere on this page</span> — everything runs in this
     browser tab, no server needed. Three layouts are recognised automatically:</p>
     <p><strong>Q&amp;A</strong> — a question line, its answer on the next, a blank line between
     pairs. An answer may run to as many lines as you need, indentation and all, so a list or an
@@ -676,8 +867,8 @@ What are the different ways to manage the Apache service?
       </div>
     </div>
 
-    <div class="qa-card" id="qaCard" onclick="app.onCardClick(event)" tabindex="0"
-         role="button" aria-label="Tap to reveal answer">
+    <div class="qa-card" id="qaCard" onclick="app.onCardClick(event)">
+      <button class="flag-btn" id="flagBtn" onclick="app.toggleFlag()" title="Flag (M)" aria-label="Flag this card" aria-pressed="false">⚑</button>
       <div class="card-label card-label-q" id="cardLabelQ">Question</div>
       <div class="card-question" id="cardQuestion"></div>
       <div class="answer-row hidden" id="answerRow">
@@ -692,27 +883,27 @@ What are the different ways to manage the Apache service?
         <div class="card-answer" id="cardAnswer"></div>
       </div>
       <span class="reveal-hint" id="revealHint">Tap to reveal</span>
-      <span class="flagged-indicator" id="flaggedBadge">FLAGGED</span>
     </div>
 
-    <div class="navigation-buttons">
-      <button class="btn btn-secondary" id="firstBtn" onclick="app.goToFirst()">⏮ First</button>
-      <button class="btn btn-secondary" id="prevBtn" onclick="app.prev()">← Previous</button>
-      <button class="btn btn-secondary" onclick="app.replay()" title="Replay (R)">🔊 Replay</button>
-      <button class="btn btn-primary"   id="nextBtn" onclick="app.next()">Next →</button>
+    <div class="nav-row">
+    <div class="navigation-buttons main-nav">
+      <button class="btn btn-secondary" id="prevBtn" onclick="app.prev()" title="Previous (←)">← Previous</button>
+      <button class="btn btn-primary" id="showAnswerBtn" onclick="app.toggleAnswer()" title="Show or hide the answer (Space)">👁 Show Answer</button>
+      <button class="btn btn-secondary" id="nextBtn" onclick="app.next()" title="Next (→)">Next →</button>
     </div>
-    <div class="navigation-buttons">
-      <button class="btn btn-primary" id="showAnswerBtn" onclick="app.toggleAnswer()">👁 Show Answer</button>
-      <button class="btn btn-success" id="flagBtn" onclick="app.toggleFlag()">⚑ Flag</button>
+    <div class="navigation-buttons extra-nav">
+      <button class="btn btn-secondary" id="firstBtn" onclick="app.goToFirst()">⏮ First</button>
+      <button class="btn btn-secondary" onclick="app.replay()" title="Replay (R)">🔊 Replay</button>
       <button class="btn btn-secondary hidden" id="endQuizBtn" onclick="app.showQuizSummary()">⏹ End Quiz</button>
       <div class="jump-to-container" id="jumpToContainer">
-        <input type="number" id="jumpToInput" min="1" placeholder="#">
+        <input type="number" id="jumpToInput" aria-label="Jump to card number" min="1" placeholder="#">
         <button class="btn btn-secondary" onclick="app.jumpTo()">Go</button>
       </div>
     </div>
+    </div>
 
     <div class="quiz-summary hidden" id="quizSummaryArea">
-      <h2>Quiz Complete!</h2>
+      <h2 id="quizSummaryTitle" tabindex="-1">Quiz Complete!</h2>
       <div class="score-big" id="quizSummaryScore">0/0</div>
       <div class="score-pct" id="quizSummaryPercent">0%</div>
       <div class="score-msg" id="quizSummaryMessage"></div>
@@ -724,6 +915,8 @@ What are the different ways to manage the Apache service?
     </div>
   </div>
 </main>
+
+<div class="drop-overlay hidden" id="dropOverlay">📂 Drop a .txt or .csv file to import it</div>
 
 <div class="toast-container" id="toastContainer"></div>
 
@@ -761,6 +954,14 @@ const app = {
   sourceExt: '',
 
   init() {
+    this.updateThemeButton();
+    this.loadFontScale();
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+      let saved = null;
+      try { saved = localStorage.getItem('qaTheme'); } catch (err) { /* storage blocked */ }
+      if (!saved) this.setTheme(e.matches);
+    });
+
     if (speechSynthesis.onvoiceschanged !== undefined) {
       speechSynthesis.onvoiceschanged = () => this.populateVoices();
     }
@@ -770,11 +971,10 @@ const app = {
       const file = e.target.files[0];
       if (!file) return;
       e.target.value = '';
-      const reader = new FileReader();
-      reader.onload = evt => this.loadFromText(evt.target.result, file.name);
-      reader.onerror = () => this.showToast('Upload failed — could not read file.', 'error');
-      reader.readAsText(file);
+      this.importFile(file);
     });
+    this.initDragAndDrop();
+    this.initGamepad();
 
     document.getElementById('answerInput').addEventListener('keypress', e => {
       if (e.key === 'Enter') { e.preventDefault(); this.checkAnswer(); }
@@ -786,12 +986,30 @@ const app = {
 
     document.addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Enter and Space belong to a focused button or link. A held key must
+      // not run on through the quiz, so its repeats are dropped.
+      if ((e.key === ' ' || e.key === 'Enter') && e.target.closest('button, a')) {
+        if (e.repeat) e.preventDefault();
+        return;
+      }
       if (e.key === 'b' || e.key === 'B') this.toggleBars();
+      if (e.key === '+' || e.key === '=') this.changeFontScale(10);
+      if (e.key === '-') this.changeFontScale(-10);
+      if (e.key === '0') this.setFontScale(100);
+      if (this.summaryOpen()) return;
       if (e.key === 'r' || e.key === 'R') this.replay();
       if (e.key === 'ArrowRight' || e.key === 'n') this.next();
       if (e.key === 'ArrowLeft'  || e.key === 'p') this.prev();
       if (e.key === 'm' || e.key === 'M') this.toggleFlag();
       if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp') { e.preventDefault(); this.toggleAnswer(); }
+    });
+
+    // A mouse click leaves focus on the button, which would make the next
+    // Space press it again instead of revealing the answer.
+    document.addEventListener('click', e => {
+      const btn = e.detail > 0 && e.target.closest('button');
+      if (btn) btn.blur();
     });
 
     let touchStartX = 0, touchStartY = 0;
@@ -807,6 +1025,101 @@ const app = {
         dx < 0 ? this.next() : this.prev();
       }
     }, { passive: true });
+  },
+
+  importFile(file) {
+    const reader = new FileReader();
+    reader.onload = evt => this.loadFromText(evt.target.result, file.name);
+    reader.onerror = () => this.showToast('Upload failed — could not read file.', 'error');
+    reader.readAsText(file);
+  },
+
+  // The whole page is the drop target. Only file drags are handled, so
+  // dragging text into the answer box still works. Cancelling dragover and
+  // drop also stops the browser leaving the page to open the file itself.
+  initDragAndDrop() {
+    const overlay  = document.getElementById('dropOverlay');
+    const hasFiles = e => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    let   timer    = 0;
+    const hide     = () => { clearTimeout(timer); overlay.classList.add('hidden'); };
+
+    window.addEventListener('dragover', e => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      overlay.classList.remove('hidden');
+      // dragover repeats for as long as the drag is over the page. A cancelled
+      // drag may send nothing at all, so silence also closes the overlay.
+      clearTimeout(timer);
+      timer = setTimeout(hide, 1000);
+    });
+    // relatedTarget is null only when the drag leaves the window, not when it
+    // crosses from one element to the next.
+    window.addEventListener('dragleave', e => { if (!e.relatedTarget) hide(); });
+    window.addEventListener('drop', e => {
+      hide();
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      const files = [...e.dataTransfer.files];
+      if (files.length !== 1) {
+        this.showToast('Drop one file at a time.', 'error');
+        return;
+      }
+      if (!/\.(txt|csv)$/i.test(files[0].name)) {
+        this.showToast('Only .txt and .csv files can be imported.', 'error');
+        return;
+      }
+      this.importFile(files[0]);
+    });
+  },
+
+  // ── Game controller (Logitech F710): X Previous, Y Peek, B Next ──
+
+  // Button numbers in the browser's standard layout, which the F710 uses with
+  // the switch on its edge at X. At D a browser may pass the raw numbering
+  // through instead; 046d:c219 is the F710's id in that position.
+  gamepadButtons(pad) {
+    return pad.mapping !== 'standard' && /046d.*c219/i.test(pad.id)
+      ? { prev: 0, next: 2, peek: 3 }
+      : { prev: 2, next: 1, peek: 3 };
+  },
+
+  // Controllers send no button events, so they are polled once per frame, and
+  // only while one is connected. Browsers announce a controller at its first
+  // button press after the page loads.
+  initGamepad() {
+    if (!navigator.getGamepads) return;
+    const actions = {
+      prev: () => this.prev(),
+      next: () => this.next(),
+      peek: () => this.toggleAnswer(),
+    };
+    const held = {}; // per controller, so holding a button acts only once
+    let polling = false;
+
+    const poll = () => {
+      const pads = [...navigator.getGamepads()].filter(p => p && p.connected);
+      pads.forEach(pad => {
+        const was = held[pad.index] || {};
+        const now = {};
+        Object.entries(this.gamepadButtons(pad)).forEach(([name, i]) => {
+          now[name] = !!pad.buttons[i] && pad.buttons[i].pressed;
+          if (now[name] && !was[name]) actions[name]();
+        });
+        held[pad.index] = now;
+      });
+      polling = pads.length > 0;
+      if (polling) requestAnimationFrame(poll);
+    };
+
+    window.addEventListener('gamepadconnected', () => {
+      this.showToast('Controller ready: X Previous, Y Peek, B Next.', 'success');
+      if (!polling) { polling = true; requestAnimationFrame(poll); }
+    });
+    window.addEventListener('gamepaddisconnected', e => {
+      delete held[e.gamepad.index];
+      this.showToast('Controller disconnected.', 'info');
+    });
   },
 
   parsePairs(text) {
@@ -855,7 +1168,7 @@ const app = {
   _newPair(q, a, vocab) { return { q, a, vocab: !!vocab, attempted: false, correct: null, userAnswer: '' }; },
 
   _enableModeToggles() {
-    ['shuffleCheckbox', 'swapCheckbox', 'quizCheckbox']
+    ['shuffleCheckbox', 'swapCheckbox', 'quizCheckbox', 'resetBtn', 'removeDeckBtn']
       .forEach(id => { document.getElementById(id).disabled = false; });
   },
 
@@ -984,7 +1297,7 @@ const app = {
     document.getElementById('formatNoticeBody').innerHTML =
       `All ${count} line${count !== 1 ? 's are' : ' is a'} numbered question${count !== 1 ? 's' : ''} with no answers, and there are no blank lines, ` +
       `so this app would show the whole file as a single card. Open it in ` +
-      `<a href="8_one_liner_q.html">Revise with Q</a> instead — that app is built for one item per line.`;
+      `<a href="8_Revise_with_Q.html">Revise with Q</a> instead — that app is built for one item per line.`;
     document.getElementById('formatNotice').classList.remove('hidden');
     this.showToast('Questions-only file — open it in Revise with Q.', 'error');
   },
@@ -1007,6 +1320,7 @@ const app = {
     this.index         = 0;
     this.flagged       = new Set();
     this.flaggedReviewIndex = 0;
+    this._resetQuizScore();
     document.getElementById('cardArea').classList.remove('hidden');
     document.getElementById('emptyState').style.display = 'none';
     this._enableModeToggles();
@@ -1025,9 +1339,13 @@ const app = {
     const pair = pairs[index];
     this.revealed = false;
     this.peeking  = false;
+    document.getElementById('cardArea').classList.remove('summary-open');
+    document.getElementById('quizSummaryArea').classList.add('hidden');
 
     const blank = this.isBlank(pair);
     const quiz  = this.quizMode;
+    // Read before Next is disabled below, which would drop its focus.
+    const viaKeyboard = quiz && document.getElementById('nextBtn').matches(':focus-visible');
     const { front, back } = this.faces(pair);
     document.getElementById('cardLabelQ').textContent = quiz ? 'Pick the answer' : this.frontLabel(pair);
     document.getElementById('cardLabelA').textContent = this.backLabel(pair);
@@ -1057,18 +1375,11 @@ const app = {
     document.getElementById('revealHint').style.display = (!quiz && !blank && back) ? '' : 'none';
 
     const total = pairs.length;
-    const pct   = total > 1 ? Math.round((index / (total - 1)) * 100) : 100;
-    document.getElementById('progressLabel').textContent = `Card ${index + 1} of ${total}`;
-    document.getElementById('progressPct').textContent   = `${pct}%`;
-    document.getElementById('progressFill').style.width  = `${pct}%`;
-
     document.getElementById('firstBtn').disabled = index === 0;
     document.getElementById('prevBtn').disabled = index === 0;
     document.getElementById('nextBtn').disabled = index === total - 1;
     document.getElementById('jumpToInput').max = total;
     const showBtn = document.getElementById('showAnswerBtn');
-    showBtn.disabled    = !back || (blank && pair.attempted);
-    showBtn.textContent = blank ? '👁 Peek' : '👁 Show Answer';
 
     // Quiz mode hides the study controls that would give the answer away.
     document.getElementById('quizOptions').classList.toggle('hidden', !quiz);
@@ -1078,16 +1389,56 @@ const app = {
     document.getElementById('firstBtn').classList.toggle('hidden', quiz);
     document.getElementById('prevBtn').classList.toggle('hidden', quiz);
 
+    if (quiz) this.quizAnswered = false;
     this.updateFlagUI();
+    this.updateProgress();
+    this.updateMainButtons();
 
     if (quiz) {
-      this.quizAnswered = false;
       document.getElementById('nextBtn').disabled = true;
       this.renderQuizOptions(silent);
+      if (viaKeyboard) document.querySelector('.quiz-option').focus();
       return;
     }
 
     if (!silent) this.speak(blank ? front.replace(BLANK_RE, 'blank') : front);
+  },
+
+  // Studying, the bar tracks the card number shown beside it; in a quiz it
+  // tracks how many questions have been answered.
+  updateProgress() {
+    const total = this.pairs.length;
+    const done  = this.quizMode ? this.quizTotal : this.index + 1;
+    const pct   = Math.round((done / total) * 100);
+    document.getElementById('progressLabel').textContent = `Card ${this.index + 1} of ${total}`;
+    document.getElementById('progressPct').textContent   = `${pct}%`;
+    document.getElementById('progressFill').style.width  = `${pct}%`;
+  },
+
+  // Only the likely next step is filled in: Show Answer until the answer is
+  // out, then Next. An open blank has its own Check button, so neither is.
+  updateMainButtons() {
+    const pair     = this.pairs[this.index];
+    const blank    = this.isBlank(pair);
+    const { back } = this.faces(pair);
+    const showBtn  = document.getElementById('showAnswerBtn');
+    const nextBtn  = document.getElementById('nextBtn');
+    const setPrimary = (btn, on) => {
+      btn.classList.toggle('btn-primary', on);
+      btn.classList.toggle('btn-secondary', !on);
+    };
+
+    showBtn.disabled = !back || (blank && pair.attempted);
+    showBtn.textContent = blank
+      ? (this.peeking  ? '🙈 Hide' : '👁 Peek')
+      : (this.revealed ? '🙈 Hide Answer' : '👁 Show Answer');
+
+    const isLast = this.index === this.pairs.length - 1;
+    nextBtn.textContent = this.quizMode && isLast ? 'See Results →' : 'Next →';
+
+    const nextFirst = this.quizMode || (blank ? pair.attempted : this.revealed || !back);
+    setPrimary(nextBtn, nextFirst);
+    setPrimary(showBtn, !nextFirst && !blank);
   },
 
   showFeedback(pair, doSpeak) {
@@ -1117,23 +1468,22 @@ const app = {
     pair.correct    = value.toLowerCase() === pair.a.trim().toLowerCase();
     this.peeking    = false;
     this.showFeedback(pair, true);
+    this.updateMainButtons();
     this.updateScoreDisplay();
     this.saveState();
   },
 
   // In quiz mode this is the running quiz score; otherwise it counts the
-  // fill-in-the-blank items, and hides itself for a file that has none.
+  // fill-in-the-blank items. Hidden until something has been answered.
   updateScoreDisplay() {
     const badge  = document.getElementById('scoreDisplay');
     if (this.quizMode) {
-      badge.classList.remove('hidden');
+      badge.classList.toggle('hidden', !this.quizTotal);
       badge.textContent = `🎯 ${this.quizCorrect}/${this.quizTotal}`;
       return;
     }
-    const blanks = this.pairs.filter(p => this.isBlank(p));
-    badge.classList.toggle('hidden', !blanks.length);
-    if (!blanks.length) return;
-    const attempted = blanks.filter(p => p.attempted);
+    const attempted = this.pairs.filter(p => this.isBlank(p) && p.attempted);
+    badge.classList.toggle('hidden', !attempted.length);
     const correct   = attempted.filter(p => p.correct).length;
     badge.textContent = `🎯 ${correct}/${attempted.length}`;
   },
@@ -1159,6 +1509,8 @@ const app = {
     if (this.swapMode && blanks && blanks === this.pairs.length) {
       this.showToast('Swap has no effect on fill-in-the-blank cards.', 'info');
     }
+    // The same question must not be scored twice, so a quiz starts over.
+    if (this.quizMode) { this.restartQuiz(); return; }
     this.renderCard(true);
     this.saveState();
   },
@@ -1170,18 +1522,25 @@ const app = {
       this.showToast('Quiz mode needs at least 2 cards.', 'error');
       return;
     }
-    this.quizMode     = box.checked;
-    this.quizCorrect  = 0;
-    this.quizTotal    = 0;
-    this.quizAnswered = false;
-    this.quizWrong    = [];
-    document.getElementById('quizSummaryArea').classList.add('hidden');
+    this.quizMode = box.checked;
+    this._resetQuizScore();
     if (this.pairs.length) {
       this.index = 0;
       this.renderCard();
     }
     this.updateScoreDisplay();
     this.saveState();
+  },
+
+  _resetQuizScore() {
+    this.quizCorrect  = 0;
+    this.quizTotal    = 0;
+    this.quizAnswered = false;
+    this.quizWrong    = [];
+  },
+
+  summaryOpen() {
+    return document.getElementById('cardArea').classList.contains('summary-open');
   },
 
   _shuffleInPlace(arr) {
@@ -1245,33 +1604,38 @@ const app = {
       this.quizWrong.push(this.pairs[this.index]);
       this.speak('Wrong. ' + this.faces(this.pairs[this.index]).back);
     }
+    const viaKeyboard = chosenBtn.matches(':focus-visible');
     container.querySelectorAll('.quiz-option').forEach(b => { b.disabled = true; });
-    document.getElementById('nextBtn').disabled = false;
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.disabled = false;
+    if (viaKeyboard) nextBtn.focus();
+    this.updateProgress();
     this.updateScoreDisplay();
     this.saveState();
-    if (this.index === this.pairs.length - 1) setTimeout(() => this.showQuizSummary(), 900);
   },
 
   showQuizSummary() {
     const area = document.getElementById('quizSummaryArea');
     area.classList.remove('hidden');
+    document.getElementById('cardArea').classList.add('summary-open');
     const pct = this.quizTotal ? Math.round((this.quizCorrect / this.quizTotal) * 100) : 0;
     document.getElementById('quizSummaryScore').textContent   = `${this.quizCorrect}/${this.quizTotal}`;
     document.getElementById('quizSummaryPercent').textContent = `${pct}% correct`;
     let msg;
-    if (pct === 100)    msg = 'Perfect score! 🎉';
+    if (!this.quizTotal) msg = 'No questions answered yet.';
+    else if (pct === 100) msg = 'Perfect score! 🎉';
     else if (pct >= 80) msg = 'Great work! 👍';
     else if (pct >= 60) msg = 'Good effort — keep going!';
     else                msg = 'More practice will help. You got this!';
     document.getElementById('quizSummaryMessage').textContent = msg;
     document.getElementById('exportWrongBtn').classList.toggle('hidden', !this.quizWrong.length);
+    window.scrollTo(0, 0);
+    document.getElementById('quizSummaryTitle').focus();
   },
 
   restartQuiz() {
-    this.quizCorrect = 0; this.quizTotal = 0;
-    this.quizAnswered = false; this.quizWrong = [];
+    this._resetQuizScore();
     this.index = 0;
-    document.getElementById('quizSummaryArea').classList.add('hidden');
     this.renderCard();
     this.updateScoreDisplay();
     this.saveState();
@@ -1290,7 +1654,7 @@ const app = {
   // The card is click-to-reveal, but it now holds an input, buttons and quiz
   // options — ignore clicks that land inside any of those.
   onCardClick(e) {
-    if (e.target.closest('.answer-row, .feedback-row, .quiz-options')) return;
+    if (e.target.closest('.answer-row, .feedback-row, .quiz-options, .flag-btn')) return;
     this.toggleAnswer();
   },
 
@@ -1306,32 +1670,28 @@ const app = {
       if (pair.attempted) return;
       this.peeking = !this.peeking;
       const qEl = document.getElementById('cardQuestion');
-      const btn = document.getElementById('showAnswerBtn');
       if (this.peeking) {
         qEl.innerHTML   = this.renderSentence(pair, pair.a, 'revealed');
-        btn.textContent = '🙈 Hide';
         this.speak(pair.a);
       } else {
         qEl.innerHTML   = this.renderSentence(pair);
-        btn.textContent = '👁 Peek';
       }
+      this.updateMainButtons();
       return;
     }
 
     this.revealed = !this.revealed;
     const section = document.getElementById('answerSection');
     const hint    = document.getElementById('revealHint');
-    const btn     = document.getElementById('showAnswerBtn');
     if (this.revealed) {
       section.classList.add('visible');
       hint.style.display = 'none';
-      btn.textContent = '🙈 Hide Answer';
       this.speak(back);
     } else {
       section.classList.remove('visible');
       hint.style.display = '';
-      btn.textContent = '👁 Show Answer';
     }
+    this.updateMainButtons();
   },
 
   goToFirst() {
@@ -1354,6 +1714,11 @@ const app = {
   },
 
   next() {
+    if (this.quizMode) {
+      if (this.summaryOpen()) return;
+      if (!this.quizAnswered) { this.showToast('Pick an answer first.', 'info'); return; }
+      if (this.index === this.pairs.length - 1) { this.showQuizSummary(); return; }
+    }
     if (this.index < this.pairs.length - 1) {
       this.index++;
       this.renderCard();
@@ -1362,6 +1727,7 @@ const app = {
   },
 
   prev() {
+    if (this.quizMode) return; // an answered question stays answered
     if (this.index > 0) {
       this.index--;
       this.renderCard();
@@ -1383,6 +1749,7 @@ const app = {
       this.pairs = [...this.originalPairs];
       this.showToast('Original order restored.', 'info');
     }
+    if (this.quizMode) { this.restartQuiz(); return; }
     this.index = 0;
     this.renderCard();
     this.saveState();
@@ -1443,7 +1810,9 @@ const app = {
   },
 
   onVoiceToggle() {
-    if (!document.getElementById('voiceCheckbox').checked) speechSynthesis.cancel();
+    const on = document.getElementById('voiceCheckbox').checked;
+    document.getElementById('voiceSelectWrapper').classList.toggle('hidden', !on);
+    if (!on) speechSynthesis.cancel();
   },
 
   _flagKey(pair) { return pair.q + '\u0000' + pair.a; },
@@ -1462,10 +1831,12 @@ const app = {
     const item = this.pairs[this.index];
     const isFlagged = item !== undefined && this.flagged.has(this._flagKey(item));
     document.getElementById('qaCard').classList.toggle('flagged', isFlagged);
-    document.getElementById('flagBtn').textContent = isFlagged ? '⚑ Unflag' : '⚑ Flag';
+    const flagBtn = document.getElementById('flagBtn');
+    flagBtn.setAttribute('aria-pressed', isFlagged);
+    flagBtn.title = isFlagged ? 'Unflag (M)' : 'Flag (M)';
     const count = this.originalPairs.filter(i => this.flagged.has(this._flagKey(i))).length;
     document.getElementById('reviewFlaggedBtn').textContent = `⚑ Review Flagged (${count})`;
-    document.getElementById('reviewFlaggedBtn').disabled = count === 0;
+    document.getElementById('reviewFlaggedBtn').disabled = count === 0 || this.quizMode;
     document.getElementById('exportFlaggedBtn').disabled = count === 0;
   },
 
@@ -1544,6 +1915,64 @@ const app = {
     document.getElementById('expandFab').classList.toggle('visible');
   },
 
+  // ── Theme ───────────────────────────────────────────────────
+
+  setTheme(dark) {
+    document.documentElement.classList.toggle('dark', dark);
+    this.updateThemeButton();
+  },
+
+  toggleTheme() {
+    const dark = !document.documentElement.classList.contains('dark');
+    this.setTheme(dark);
+    try { localStorage.setItem('qaTheme', dark ? 'dark' : 'light'); }
+    catch (err) { console.warn('Save theme failed:', err); }
+  },
+
+  updateThemeButton() {
+    const dark  = document.documentElement.classList.contains('dark');
+    const btn   = document.getElementById('themeBtn');
+    const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.textContent = dark ? '☀️' : '🌙';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  },
+
+  // ── Card text size, as a percentage of the normal size ──────
+
+  FONT_MIN: 70,
+  FONT_MAX: 200,
+  fontScale: 100,
+
+  changeFontScale(step) { this.setFontScale(this.fontScale + step); },
+
+  setFontScale(percent) {
+    this._applyFontScale(percent);
+    try { localStorage.setItem('qaFontScale', this.fontScale); }
+    catch (err) { console.warn('Save text size failed:', err); }
+  },
+
+  loadFontScale() {
+    let saved = 0;
+    try { saved = Number(localStorage.getItem('qaFontScale')); } catch (err) { /* storage blocked */ }
+    this._applyFontScale(saved || 100);
+  },
+
+  _applyFontScale(percent) {
+    this.fontScale = Math.min(this.FONT_MAX, Math.max(this.FONT_MIN, percent));
+    document.documentElement.style.setProperty('--card-scale', this.fontScale / 100);
+    document.getElementById('fontResetBtn').textContent = `${this.fontScale}%`;
+    document.getElementById('fontResetBtn').setAttribute('aria-label', `Card text size ${this.fontScale}%, reset to normal`);
+    document.getElementById('fontSmallerBtn').disabled = this.fontScale <= this.FONT_MIN;
+    document.getElementById('fontLargerBtn').disabled  = this.fontScale >= this.FONT_MAX;
+  },
+
+  // Phones only — wider screens always show these controls.
+  toggleMore() {
+    const open = document.getElementById('moreControls').classList.toggle('open');
+    document.getElementById('moreBtn').setAttribute('aria-expanded', open);
+  },
+
   // ── State (persisted to localStorage — no server involved) ──
 
   saveState() {
@@ -1589,8 +2018,22 @@ const app = {
     }
   },
 
-  clearAndReset() {
-    if (!confirm('Clear all progress and start over?')) return;
+  resetProgress() {
+    if (!this.pairs.length) return;
+    if (!confirm('Clear your answers and go back to the first card? The deck and your flags are kept.')) return;
+    [...this.pairs, ...this.originalPairs].forEach(p => {
+      p.attempted = false; p.correct = null; p.userAnswer = '';
+    });
+    this._resetQuizScore();
+    this.index = 0;
+    this.renderCard(true);
+    this.updateScoreDisplay();
+    this.saveState();
+    this.showToast('Progress reset.', 'info');
+  },
+
+  removeDeck() {
+    if (!confirm('Remove this deck, including its answers and flags?')) return;
     try { localStorage.removeItem(this.STATE_KEY); } catch (err) { console.warn('Clear state failed:', err); }
     location.reload();
   },
