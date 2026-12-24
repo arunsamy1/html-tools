@@ -369,6 +369,40 @@ body {
 .toast-error   { background: #be123c; }
 .toast-info    { background: #0369a1; }
 
+/* Shortcut list — a native popover, so Esc or a click elsewhere closes it and
+   the top bar cannot clip it. Phones have no keyboard and no room for it. */
+.shortcuts-btn { font-size: 18px; }
+.shortcuts-popup {
+  position: fixed;
+  inset: 60px 16px auto auto;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 76px);
+  overflow-y: auto;
+  padding: 16px 20px;
+  border: 1px solid #0ea5e9;
+  border-radius: 12px;
+  background: #fff;
+  color: #1a1a2e;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+}
+.shortcuts-popup h2 { font-size: 17px; margin-bottom: 8px; }
+.shortcuts-popup table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.shortcuts-popup th { text-align: left; font-size: 12px; color: #555; padding: 4px 0; }
+.shortcuts-popup td { padding: 6px 0; border-top: 1px solid #e8e8e8; }
+.shortcuts-popup kbd {
+  display: inline-block;
+  min-width: 24px;
+  padding: 2px 6px;
+  border: 1px solid #b0b0b0;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #f5f5f5;
+  font: 600 12px 'Segoe UI', Tahoma, sans-serif;
+  text-align: center;
+}
+@media (min-width: 601px) { .shortcuts-btn + .font-controls { margin-left: 0; } }
+@media (max-width: 600px) { .shortcuts-btn { display: none; } }
+
 /* Shown while a file is dragged over the page. It ignores the pointer so the
    drag events keep coming from the page underneath. */
 .drop-overlay {
@@ -565,6 +599,10 @@ body {
 @media (max-width: 600px) {
   :where(html.dark) .main-nav { background: #1e293b; border-top-color: #475569; }
 }
+:where(html.dark) .shortcuts-popup { background: #1e293b; color: #e2e8f0; }
+:where(html.dark) .shortcuts-popup th { color: #a8b5c7; }
+:where(html.dark) .shortcuts-popup td { border-top-color: #334155; }
+:where(html.dark) .shortcuts-popup kbd { background: #334155; border-color: #64748b; }
 </style>
 <script>
 // Runs before the page is drawn, so a dark page never flashes white first.
@@ -590,6 +628,7 @@ body {
 <div class="top-bars" id="topBars">
   <header class="header">
     <h1>Revise with Q <span>Standalone</span></h1>
+    <button class="collapse-btn shortcuts-btn" id="shortcutsBtn" popovertarget="shortcutsPopup" title="Shortcuts (?)" aria-label="Show shortcuts">⌨</button>
     <div class="font-controls" role="group" aria-label="Card text size">
       <button class="collapse-btn" id="fontSmallerBtn" onclick="app.changeFontScale(-10)" title="Smaller card text (−)" aria-label="Smaller card text">A−</button>
       <button class="collapse-btn" id="fontResetBtn" onclick="app.setFontScale(100)" title="Reset card text size (0)">100%</button>
@@ -666,7 +705,7 @@ body {
     </div>
 
     <div class="one-liner-card" id="oneLinerCard">
-      <button class="flag-btn" id="flagBtn" onclick="app.toggleFlag()" title="Flag (M)" aria-label="Flag this line" aria-pressed="false">⚑</button>
+      <button class="flag-btn" id="flagBtn" onclick="app.toggleFlag()" title="Flag (M, or A on a controller)" aria-label="Flag this line" aria-pressed="false">⚑</button>
       <p class="one-liner-text" id="oneLinerText"></p>
     </div>
 
@@ -677,6 +716,22 @@ body {
     </div>
   </div>
 </main>
+
+<div class="shortcuts-popup" id="shortcutsPopup" popover role="dialog" aria-labelledby="shortcutsTitle">
+  <h2 id="shortcutsTitle">Shortcuts</h2>
+  <table>
+    <thead><tr><th>Action</th><th>Keyboard</th><th>Controller</th></tr></thead>
+    <tbody>
+      <tr><td>Next</td><td><kbd>→</kbd> <kbd>N</kbd></td><td><kbd>B</kbd></td></tr>
+      <tr><td>Previous</td><td><kbd>←</kbd> <kbd>P</kbd></td><td><kbd>X</kbd></td></tr>
+      <tr><td>Flag / unflag</td><td><kbd>M</kbd></td><td><kbd>A</kbd></td></tr>
+      <tr><td>Replay (when Read aloud is on)</td><td><kbd>R</kbd></td><td></td></tr>
+      <tr><td>Hide / show bar</td><td><kbd>B</kbd></td><td></td></tr>
+      <tr><td>Text size: larger, smaller, reset</td><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td></td></tr>
+      <tr><td>This list</td><td><kbd>?</kbd></td><td></td></tr>
+    </tbody>
+  </table>
+</div>
 
 <div class="drop-overlay hidden" id="dropOverlay">📂 Drop a .txt file to import it</div>
 
@@ -723,6 +778,7 @@ const app = {
     document.addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === '?') document.getElementById('shortcutsPopup').togglePopover?.();
       if (e.key === '+' || e.key === '=') this.changeFontScale(10);
       if (e.key === '-') this.changeFontScale(-10);
       if (e.key === '0') this.setFontScale(100);
@@ -794,15 +850,15 @@ const app = {
     });
   },
 
-  // ── Game controller (Logitech F710): X Previous, B Next ──
+  // ── Game controller (Logitech F710): X Previous, B Next, A Flag ──
 
   // Button numbers in the browser's standard layout, which the F710 uses with
   // the switch on its edge at X. At D a browser may pass the raw numbering
   // through instead; 046d:c219 is the F710's id in that position.
   gamepadButtons(pad) {
     return pad.mapping !== 'standard' && /046d.*c219/i.test(pad.id)
-      ? { prev: 0, next: 2 }
-      : { prev: 2, next: 1 };
+      ? { prev: 0, next: 2, flag: 1 }
+      : { prev: 2, next: 1, flag: 0 };
   },
 
   // Controllers send no button events, so they are polled once per frame, and
@@ -813,6 +869,7 @@ const app = {
     const actions = {
       prev: () => this.prevOneLiner(),
       next: () => this.nextOneLiner(),
+      flag: () => this.toggleFlag(), // as the M key
     };
     const held = {}; // per controller, so holding a button acts only once
     let polling = false;
@@ -833,7 +890,7 @@ const app = {
     };
 
     window.addEventListener('gamepadconnected', () => {
-      this.showToast('Controller ready: X Previous, B Next.', 'success');
+      this.showToast('Controller ready: X Previous, B Next, A Flag.', 'success');
       if (!polling) { polling = true; requestAnimationFrame(poll); }
     });
     window.addEventListener('gamepaddisconnected', e => {
@@ -997,7 +1054,7 @@ const app = {
     document.getElementById('oneLinerCard').classList.toggle('flagged', isFlagged);
     const flagBtn = document.getElementById('flagBtn');
     flagBtn.setAttribute('aria-pressed', isFlagged);
-    flagBtn.title = isFlagged ? 'Unflag (M)' : 'Flag (M)';
+    flagBtn.title = isFlagged ? 'Unflag (M, or A on a controller)' : 'Flag (M, or A on a controller)';
     const count = this.originalLines.filter(i => this.flagged.has(this._flagKey(i))).length;
     document.getElementById('reviewFlaggedBtn').textContent = `⚑ Review Flagged (${count})`;
     document.getElementById('reviewFlaggedBtn').disabled = count === 0;
