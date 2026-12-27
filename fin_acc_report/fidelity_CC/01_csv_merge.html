@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSV Merge</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1f2328; --muted:#656d76; --border:#d8dee4; --accent:#0b6bcb; --neg:#b42318; --warn:#9a6700; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1117; --card:#161b22; --text:#e6edf3; --muted:#8d96a0; --border:#30363d; --accent:#4493f8; --neg:#f85149; --warn:#d29922; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { color:var(--muted); margin:0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px; }
+  #drop { border:2px dashed var(--border); border-radius:10px; padding:28px; text-align:center; cursor:pointer; color:var(--muted); }
+  #drop.over { border-color:var(--accent); color:var(--accent); }
+  #drop.full { opacity:.5; cursor:not-allowed; }
+  #drop strong { color:var(--text); }
+  ul#files { list-style:none; margin:12px 0 0; padding:0; }
+  ul#files li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); }
+  ul#files li:last-child { border-bottom:0; }
+  .fname { font-weight:600; }
+  .fmeta { color:var(--muted); }
+  .fmeta.err { color:var(--neg); }
+  .fmeta.warn { color:var(--warn); }
+  .row { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--text); border-color:var(--border); padding:4px 10px; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .msg { color:var(--muted); }
+  .table-wrap { overflow:auto; max-height:65vh; border:1px solid var(--border); border-radius:8px; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { padding:6px 10px; border-bottom:1px solid var(--border); text-align:left; white-space:nowrap; }
+  th { position:sticky; top:0; background:var(--card); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>CSV Merge</h1>
+  <p class="sub">Combine up to 6 CSV files with the same columns into one. Everything runs in your browser; the files are never uploaded.</p>
+
+  <div class="card">
+    <div id="drop">
+      <strong>Drop CSV files here</strong> or click to choose (up to 6)
+      <input type="file" id="file" accept=".csv,text/csv" multiple hidden>
+    </div>
+    <ul id="files"></ul>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label><input type="checkbox" id="dedupe"> Remove duplicate rows</label>
+      <label><input type="checkbox" id="source"> Add "Source File" column</label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="download" disabled>Download merged CSV</button>
+      <button id="clear" class="ghost" disabled>Clear all</button>
+      <span id="status" class="msg">No files loaded.</span>
+    </div>
+  </div>
+
+  <div class="card" id="previewCard" hidden>
+    <div class="table-wrap"><table id="table"></table></div>
+  </div>
+</main>
+
+<script>
+const MAX_FILES = 6;
+const $ = id => document.getElementById(id);
+let files = [];   // { name, headers, rows, error }
+let merged = null;
+
+// RFC 4180-style CSV parser: handles quotes, escaped quotes, commas/newlines in fields.
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+const isBlank = r => r.every(c => c.trim() === "");
+const key = h => h.trim().toLowerCase();
+
+// Header = first non-blank row with 2+ columns. Data = following rows until the
+// first blank line after data (drops footer/disclaimer text some exports add).
+function extract(rows) {
+  const hi = rows.findIndex(r => !isBlank(r) && r.length >= 2);
+  if (hi === -1) throw new Error("no header row found");
+  const headers = rows[hi].map(h => h.replace(/^\uFEFF/, "").trim());
+  const out = [];
+  for (let i = hi + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (isBlank(r)) { if (out.length) break; continue; }
+    if (r.length < headers.length) continue;
+    out.push(r.slice(0, headers.length).map(v => v.trim()));
+  }
+  return { headers, rows: out };
+}
+
+function merge() {
+  const ok = files.filter(f => !f.error);
+  if (!ok.length) return null;
+
+  // Column order comes from the first file; extra columns in later files are appended.
+  const headers = [], seen = new Map();
+  ok.forEach(f => f.headers.forEach(h => {
+    if (!seen.has(key(h))) { seen.set(key(h), headers.length); headers.push(h); }
+  }));
+  const addSource = $("source").checked;
+  const outHeaders = addSource ? [...headers, "Source File"] : headers;
+
+  const rows = [], dupes = new Set();
+  let removed = 0;
+  ok.forEach(f => {
+    const map = f.headers.map(h => seen.get(key(h)));
+    f.rows.forEach(r => {
+      const o = new Array(headers.length).fill("");
+      r.forEach((v, j) => { o[map[j]] = v; });
+      if ($("dedupe").checked) {
+        const k = JSON.stringify(o);
+        if (dupes.has(k)) { removed++; return; }
+        dupes.add(k);
+      }
+      if (addSource) o.push(f.name);
+      rows.push(o);
+    });
+  });
+  return { headers: outHeaders, rows, removed };
+}
+
+function toCSV({ headers, rows }) {
+  const esc = v => /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  return [headers, ...rows].map(r => r.map(esc).join(",")).join("\r\n") + "\r\n";
+}
+
+function refresh() {
+  // File list, with a note when a file's columns differ from the first file's.
+  const first = files.find(f => !f.error);
+  const firstKeys = first ? first.headers.map(key).join("|") : "";
+  const ul = $("files");
+  ul.innerHTML = "";
+  files.forEach((f, i) => {
+    const li = document.createElement("li");
+    const info = document.createElement("div");
+    const name = document.createElement("div");
+    name.className = "fname"; name.textContent = f.name;
+    const meta = document.createElement("div");
+    if (f.error) { meta.className = "fmeta err"; meta.textContent = "Error: " + f.error; }
+    else if (f.headers.map(key).join("|") !== firstKeys) {
+      meta.className = "fmeta warn";
+      meta.textContent = `${f.rows.length} rows · columns differ from the first file (merged by column name)`;
+    } else { meta.className = "fmeta"; meta.textContent = `${f.rows.length} rows · ${f.headers.length} columns`; }
+    info.append(name, meta);
+    const btn = document.createElement("button");
+    btn.className = "ghost"; btn.textContent = "Remove";
+    btn.onclick = () => { files.splice(i, 1); refresh(); };
+    li.append(info, btn);
+    ul.appendChild(li);
+  });
+
+  $("drop").classList.toggle("full", files.length >= MAX_FILES);
+  $("clear").disabled = !files.length;
+
+  merged = merge();
+  if (!merged) {
+    $("previewCard").hidden = true;
+    $("download").disabled = true;
+    $("status").textContent = files.length ? "No valid files." : "No files loaded.";
+    return;
+  }
+  const n = files.filter(f => !f.error).length;
+  $("status").textContent = `${merged.rows.length} rows from ${n} file${n > 1 ? "s" : ""}` +
+    (merged.removed ? ` · ${merged.removed} duplicate${merged.removed > 1 ? "s" : ""} removed` : "");
+  $("download").disabled = !merged.rows.length;
+  render(merged);
+}
+
+function render({ headers, rows }) {
+  const t = $("table");
+  t.innerHTML = "";
+  const tr = t.createTHead().insertRow();
+  headers.forEach(h => { const th = document.createElement("th"); th.textContent = h; tr.appendChild(th); });
+  const tb = t.createTBody();
+  rows.forEach(r => { const row = tb.insertRow(); r.forEach(v => { row.insertCell().textContent = v; }); });
+  $("previewCard").hidden = false;
+}
+
+async function addFiles(list) {
+  const incoming = [...list];
+  const room = MAX_FILES - files.length;
+  if (incoming.length > room) alert(`Only ${MAX_FILES} files allowed. ${room > 0 ? `Adding the first ${room}.` : "Remove a file first."}`);
+  for (const file of incoming.slice(0, Math.max(room, 0))) {
+    const text = await file.text();
+    try { files.push({ name: file.name, ...extract(parseCSV(text)) }); }
+    catch (e) { files.push({ name: file.name, error: e.message }); }
+  }
+  refresh();
+}
+
+$("download").addEventListener("click", () => {
+  if (!merged) return;
+  const blob = new Blob([toCSV(merged)], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "merged.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("clear").addEventListener("click", () => { files = []; refresh(); });
+$("dedupe").addEventListener("change", refresh);
+$("source").addEventListener("change", refresh);
+
+const drop = $("drop"), input = $("file");
+drop.addEventListener("click", () => { if (files.length < MAX_FILES) input.click(); });
+input.addEventListener("change", () => { addFiles(input.files); input.value = ""; });
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+</script>
+</body>
+</html>
