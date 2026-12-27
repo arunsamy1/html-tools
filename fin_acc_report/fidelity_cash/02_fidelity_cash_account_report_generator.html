@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cash Account Report</title>
+<style>
+  :root{
+    color-scheme: light;
+    --page:#f9f9f9; --surface:#ffffff;
+    --text:#191919; --text2:#666666;
+    --grid:#e7e7e7; --axis:#c2c2c2; --ring:rgba(11,11,11,.10);
+    --track:#f0f0f0;
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+    --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+    --other:#9c9c9c;
+    --good:#0aac23; --critical:#dc3c3d; --warning:#fbb315;
+    --up:#006c10; --income:#0f9d58;
+    --radius:12px;
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:#0b0b0b; --surface:#191919;
+    --text:#efefef; --text2:#9c9c9c;
+    --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,.10);
+    --track:#242424;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+    --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+    --other:#777777; --up:#53c556; --income:#2fbf6a;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--page); color:var(--text);
+    font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{zoom:var(--z,1);
+        max-width:min(1180px, calc(100vw / var(--z,1) - 32px));
+        margin:0 auto;padding:28px 16px 72px}
+
+  header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+  h1{font-size:26px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--text2);font-size:13.5px;margin:0}
+  .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+  .card .tools{margin-left:0}
+  button,select,input[type=search]{
+    font:inherit;font-size:13px;color:var(--text);background:var(--surface);
+    border:1px solid var(--ring);border-radius:8px;padding:7px 11px;cursor:pointer;
+  }
+  input[type=search]{cursor:text;min-width:180px}
+  button:hover,select:hover{border-color:var(--axis)}
+  button:disabled{opacity:.45;cursor:default}
+  button.primary{background:var(--s1);color:#fff;border-color:transparent}
+  .seg{display:inline-flex;background:var(--track);border-radius:9px;padding:3px;gap:3px}
+  .seg button{background:transparent;border:0;border-radius:7px;padding:6px 12px;color:var(--text2);font-weight:500}
+  .seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+  .card{
+    background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);
+    padding:20px 20px 18px;margin-bottom:18px;
+  }
+  .card > h2{font-size:16px;margin:0 0 3px;font-weight:650;letter-spacing:-.005em}
+  .card > .hint{color:var(--text2);font-size:12.5px;margin:0 0 18px}
+
+  .banner{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--surface);border:1px solid var(--ring);border-left:3px solid var(--warning);
+    border-radius:10px;padding:13px 16px;margin-bottom:18px;font-size:13.5px;color:var(--text2)
+  }
+  .banner b{color:var(--text);font-weight:600}
+  .banner .ico{flex:none;font-size:15px;line-height:1.35}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:16px 18px}
+  .kpi .lab{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px}
+  .kpi .val{font-size:27px;font-weight:620;letter-spacing:-.02em;line-height:1.1}
+  .kpi .note{font-size:12px;color:var(--text2);margin-top:5px}
+  .kpi .val.sm{font-size:19px}
+
+  .bars{display:flex;flex-direction:column;gap:9px}
+  .bar-row{display:grid;grid-template-columns:minmax(96px,220px) 1fr minmax(78px,auto);gap:12px;align-items:center;cursor:default}
+  .bar-row .nm{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar-row .tr{background:var(--track);border-radius:4px;height:16px;position:relative;overflow:hidden}
+  .bar-row .fl{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;transition:width .35s ease}
+  .bar-row .vl{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+  .bar-row .vl span{color:var(--text2);font-size:11.5px;margin-left:6px}
+  .bar-row:hover .nm{color:var(--s1)}
+  @media (max-width:560px){ .bar-row{grid-template-columns:1fr minmax(70px,auto);grid-template-areas:"nm vl" "tr tr"}
+    .bar-row .nm{grid-area:nm}.bar-row .tr{grid-area:tr}.bar-row .vl{grid-area:vl} }
+
+  .bar-row.cat{cursor:pointer;border-radius:7px;padding:3px 5px;margin:0 -5px}
+  .bar-row.cat:hover{background:color-mix(in srgb,var(--s1) 7%,transparent)}
+  .bar-row.cat:focus-visible{outline:2px solid var(--s1);outline-offset:1px}
+  .bar-row.cat[aria-expanded="true"] .nm{font-weight:600}
+  .tw{display:inline-block;width:13px;font-size:9px;color:var(--text2);transition:transform .15s}
+  .bar-row.cat[aria-expanded="true"] .tw{transform:rotate(90deg)}
+  .kids{display:flex;flex-direction:column;gap:7px;margin:9px 0 14px 6px;
+        padding:2px 0 2px 16px;border-left:1px solid var(--grid)}
+  .kids .nm{color:var(--text2);font-size:12.5px}
+  .kids .tr{height:11px}
+  .kids .vl{font-size:12.5px}
+  .kids .bar-row:hover .nm{color:var(--text)}
+  .more{font:inherit;font-size:12px;color:var(--s1);background:none;border:0;padding:2px 0;
+        cursor:pointer;text-align:left;align-self:flex-start}
+  .more:hover{text-decoration:underline}
+  .empty{color:var(--text2);font-size:13px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;padding:0;list-style:none;font-size:12.5px;color:var(--text2)}
+  .legend li{display:flex;align-items:center;gap:7px}
+  .legend i{width:11px;height:11px;border-radius:3px;flex:none}
+  .legend i.dot{border-radius:50%;width:9px;height:9px}
+
+  .chart-host{width:100%;overflow:hidden}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  svg text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--text2)}
+  svg text.val{font-size:11px;fill:var(--text2);font-variant-numeric:tabular-nums}
+  .seg-rect{transition:opacity .12s ease}
+  .chart-host.dim .seg-rect{opacity:.35}
+  .chart-host.dim .seg-rect.hot{opacity:1}
+
+  .tbl-host{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{
+    color:var(--text2);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;
+    position:sticky;top:0;background:var(--surface);cursor:pointer;user-select:none;border-bottom-color:var(--axis)
+  }
+  th.no-sort{cursor:default}
+  th .ar{opacity:.45;font-size:9px;margin-left:3px}
+  td.num{font-variant-numeric:tabular-nums}
+  td.desc{white-space:normal;min-width:260px;text-align:left}
+  th[data-k="action"]{text-align:left}
+  tbody tr:hover{background:color-mix(in srgb,var(--s1) 6%,transparent)}
+  tfoot td{font-weight:650;border-top:1px solid var(--axis);border-bottom:0;padding-top:11px}
+  tr.sumrow td{font-weight:650;border-top:1px solid var(--axis)}
+  .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;vertical-align:1px}
+  .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;background:var(--track);color:var(--text2)}
+  .chip.inf{background:color-mix(in srgb,var(--s4) 22%,transparent);color:var(--text)}
+  .chip.k-income{background:color-mix(in srgb,var(--income) 18%,transparent);color:var(--text)}
+  .chip.k-spending{background:color-mix(in srgb,var(--critical) 14%,transparent);color:var(--text)}
+  .chip.k-refund{background:color-mix(in srgb,var(--s1) 16%,transparent);color:var(--text)}
+  .chip.k-transfer{background:color-mix(in srgb,var(--s7) 16%,transparent);color:var(--text)}
+  .neg{color:var(--critical)} .pos{color:var(--up)}
+  .dim{opacity:.3}
+
+  #loader{max-width:560px;margin:60px auto;text-align:center}
+  .drop{
+    border:1.5px dashed var(--axis);border-radius:16px;padding:44px 24px;background:var(--surface);
+    transition:border-color .15s,background .15s
+  }
+  .drop.over{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 7%,var(--surface))}
+  .drop h2{margin:0 0 8px;font-size:18px}
+  .drop p{color:var(--text2);font-size:13.5px;margin:0 0 18px}
+  .err{color:var(--critical);font-size:13px;margin-top:14px;min-height:18px}
+
+  #tip{
+    zoom:var(--z,1);
+    position:fixed;z-index:50;pointer-events:none;opacity:0;transition:opacity .1s;
+    background:var(--surface);border:1px solid var(--ring);border-radius:9px;
+    box-shadow:0 6px 22px rgba(0,0,0,.16);padding:9px 12px;font-size:12.5px;max-width:280px
+  }
+  #tip .t{font-weight:600;margin-bottom:3px;display:block}
+  #tip .r{display:flex;justify-content:space-between;gap:14px;color:var(--text2)}
+  #tip .r b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+  .filters label{font-size:12px;color:var(--text2);display:flex;gap:6px;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:960px){.grid2{grid-template-columns:1fr}}
+  .grid2 > .card{margin-bottom:0}
+  .grid2{margin-bottom:18px}
+  .foot{color:var(--text2);font-size:12px;text-align:center;margin-top:28px}
+  .rowcount{font-size:12px;color:var(--text2);margin:12px 0 0}
+  .hidden{display:none !important}
+  @media print{
+    body{background:#fff}.tools,.filters,#loader{display:none}.card{break-inside:avoid;border-color:#ddd}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Cash Account Report</h1>
+      <p class="sub" id="subline">Load an account History CSV to begin.</p>
+    </div>
+    <div class="tools" id="tools">
+      <div class="seg hidden" id="modeSeg" title="How blank Category 1 / Category 2 values are handled">
+        <button id="modeCsv"  aria-pressed="true">As in CSV</button>
+        <button id="modeInfer" aria-pressed="false">Infer blanks</button>
+      </div>
+      <button id="expHtml" class="hidden" title="Save a self-contained copy of this report">Export HTML</button>
+      <button id="pickBtn" class="hidden">Change CSV…</button>
+      <div class="seg" id="fontSeg" title="Text size">
+        <button id="fsDown" aria-label="Smaller text">A&minus;</button>
+        <button id="fsReset" aria-label="Reset text size to 100%">100%</button>
+        <button id="fsUp" aria-label="Larger text">A+</button>
+      </div>
+      <button id="themeBtn" title="Toggle light / dark">◐ Theme</button>
+    </div>
+  </header>
+
+  <section id="loader">
+    <div class="drop" id="drop">
+      <h2>Drop your History_*.csv here</h2>
+      <p>Expected columns: Run Date, Action, Symbol, Type, Amount, Category 2, Category 1.<br>Nothing is uploaded — all parsing happens in this browser tab.</p>
+      <button class="primary" id="chooseBtn">Choose CSV file</button>
+      <input type="file" id="file" accept=".csv,text/csv" class="hidden">
+      <div class="err" id="err"></div>
+    </div>
+  </section>
+
+  <main id="app" class="hidden">
+
+    <div class="banner" id="covBanner"></div>
+
+    <div class="filters" id="filters">
+      <label>Month
+        <select id="fMonth"><option value="">All months</option></select>
+      </label>
+      <label>Kind
+        <select id="fKind">
+          <option value="">All</option>
+          <option value="income">Income</option>
+          <option value="spending">Spending (incl. refunds)</option>
+          <option value="transfer">Transfers &amp; trades</option>
+        </select>
+      </label>
+      <label>Category 1
+        <select id="fCat1"><option value="">All</option></select>
+      </label>
+      <label>Category 2
+        <select id="fCat2"><option value="">All</option></select>
+      </label>
+      <input type="search" id="fText" placeholder="Search description…">
+      <button id="fReset">Reset</button>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <section class="card">
+      <h2>Monthly cash flow</h2>
+      <p class="hint">Income rises above the line, spending (stacked by Category 1) hangs below it, and the dot marks each month's net. Transfers between your own accounts and securities trades are left out. Hover any bar for detail.</p>
+      <ul class="legend" id="mLegend"></ul>
+      <div class="chart-host" id="mChart"></div>
+      <div class="tbl-host" style="margin-top:22px"><table id="mtbl"></table></div>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Spending by Category 1</h2>
+        <p class="hint" id="sphint"></p>
+        <div class="bars" id="spbars"></div>
+      </section>
+      <section class="card">
+        <h2>Income by Category 2</h2>
+        <p class="hint" id="inhint"></p>
+        <div class="bars" id="inbars"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Spending categories</h2>
+      <p class="hint">Category 1 totals with charges, refunds and averages. Click a column heading to sort.</p>
+      <div class="tbl-host"><table id="sptbl"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Recurring charges</h2>
+      <p class="hint" id="rechint"></p>
+      <div class="tbl-host"><table id="rectbl"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>All transactions</h2>
+      <p class="hint">Every row of the History file that matches the filters. Click a column heading to sort.</p>
+      <div class="tools" style="margin-bottom:14px">
+        <button id="expTx">Export these rows (CSV)</button>
+        <button id="expSum">Export category summary (CSV)</button>
+      </div>
+      <div class="tbl-host"><table id="txtbl"></table></div>
+      <p class="rowcount" id="txcount"></p>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+
+<!--DATA-->
+<script>
+"use strict";
+/* ======================================================================
+   Cash-account (brokerage core / cash management) History report.
+   Pure client side, no dependencies.
+   Columns expected: Run Date, Action, Symbol, Type, Amount, Category 2, Category 1
+   (a full History export with Account / Description / Quantity / ... columns
+   and its leading blank lines and trailing disclaimer text also works.)
+   ====================================================================== */
+
+const DEFAULT_CSVS = [
+  "History_for_Account_X65904277_filtered_with_category.csv",
+];
+const UNCAT = "Uncategorized";
+/* greens last, so spending colours do not read as income */
+const SERIES = ["--s1","--s2","--s4","--s5","--s7","--s8","--s3","--s6"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const KIND_LABEL = {income:"Income", spending:"Spending", refund:"Refund", transfer:"Transfer"};
+
+const usd  = n => (n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd0 = n => (n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{maximumFractionDigits:0});
+const usdS = n => Math.abs(n)<100 ? usd(n) : usd0(n);          /* small amounts keep cents */
+const compact = n => { const a=Math.abs(n), s=n<0?"-":"";
+  if(a>=1000) return s+"$"+(a/1000).toLocaleString("en-US",{maximumFractionDigits:a>=10000?0:1})+"k";
+  return s+"$"+a.toLocaleString("en-US",{maximumFractionDigits:a<10?2:0}); };
+const pct = (n,d) => d? (100*n/d).toFixed(1)+"%" : "0%";
+const monLabel = ym => ym ? MONTHS[+ym.slice(5,7)-1]+" "+ym.slice(0,4) : "—";
+
+/* Pristine copy of this page for "Export HTML" (see credit_card_report_generator.html). */
+const TAG = "scr"+"ipt";
+const TEMPLATE = ("<!doctype html>\n"+document.documentElement.outerHTML)
+  .replace(new RegExp("<"+TAG+' id="(?:csv|init)data"[\\s\\S]*?</'+TAG+">\\s*","gi"), "");
+const EMBEDDED = !!document.getElementById("csvdata");
+
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const el  = id => document.getElementById(id);
+
+/* ---------------------------------------------------------------- CSV ---- */
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/,"");
+  const rows=[]; let row=[], val="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){val+='"';i++;} else q=false; }
+      else val+=c;
+    } else if(c==='"') q=true;
+    else if(c===","){ row.push(val); val=""; }
+    else if(c==="\n"||c==="\r"){
+      if(c==="\r"&&text[i+1]==="\n") i++;
+      row.push(val); val="";
+      if(row.some(f=>f.trim()!=="")) rows.push(row);
+      row=[];
+    } else val+=c;
+  }
+  row.push(val);
+  if(row.some(f=>f.trim()!=="")) rows.push(row);
+  return rows;
+}
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+const col = (head,...names) => {
+  const h = head.map(norm);
+  for(const n of names){ const i=h.indexOf(norm(n)); if(i>=0) return i; }
+  return -1;
+};
+/* MM/DD/YYYY (History export) or YYYY-MM-DD -> YYYY-MM-DD, else "" */
+function isoDate(s){
+  s=String(s||"").trim();
+  let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if(m){ let y=+m[3]; if(y<100) y+=2000;
+    return `${y}-${String(m[1]).padStart(2,"0")}-${String(m[2]).padStart(2,"0")}`; }
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+}
+
+/* ---------------------------------------------------- description tidy -- */
+/* "DEBIT CARD PURCHASE Google FI 6SWCHX 650-2530000 CA 112326 AUTHID:1 (Cash)"
+   -> "GOOGLE FI".  Used as the payee / source name.                          */
+const ACTION_PREFIX = /^(DEBIT CARD PURCHASE|DEBIT CARD RETURN|DIRECT DEBIT|DIRECT DEPOSIT|BILL PAYMENT|CHECK PAID|CHECK RECEIVED|CASH ADVANCE|ATM WITHDRAWAL|INTEREST EARNED|DIVIDEND RECEIVED|TRANSFERRED (FROM|TO)|ADJUST FEE CHARGED|ELECTRONIC FUNDS TRANSFER (PAID|RECEIVED))\s+/i;
+function payee(action){
+  let s = action.replace(/\s*\((Cash|Margin|Shares)\)\s*$/i,"")
+                .replace(ACTION_PREFIX,"")
+                .replace(/\s+AUTHID:.*$/i,"")
+                .replace(/\s+\d{3}-\d{3}-\d{4}.*$/,"")
+                .replace(/\.\.\..*$/,"")
+                .replace(/\s+/g," ").trim();
+  let w = s.split(" ");
+  /* drop trailing reference codes, dates and state abbreviations */
+  while(w.length>1 && (/\d/.test(w[w.length-1]) || /^[A-Z]{2}$/.test(w[w.length-1]))) w.pop();
+  s = w.slice(0,5).join(" ").replace(/[*#,-]+$/,"").trim().toUpperCase();
+  return s || UNCAT;
+}
+
+/* ------------------------------------------------------- classification -- */
+const TRANSFER_RE = /TRANSFERRED (FROM|TO)|JOURNALED|WIRE TRANSFER|YOU BOUGHT|YOU SOLD|REINVESTMENT|REDEMPTION FROM CORE|PURCHASE INTO CORE/i;
+const INCOME_C2_RULES = [
+  [/INTEREST/,                         "INTEREST"],
+  [/DIVIDEND/,                         "DIVIDEND"],
+  [/REDEMPTION|CASH ?BACK|REWARD/,     "REWARDS"],
+  [/REBATE|REFUND|ADJUST FEE/,         "FEE REBATE"],
+  [/PAYROLL|SALARY/,                   "PAYROLL"],
+];
+const SPEND_C1_RULES = [
+  [/ATM|CASH ADVANCE|WITHDRAWAL/,                                      "CASH"],
+  [/\bFEE\b|INTEREST CHARGE/,                                          "FEES"],
+  [/GOOGLE|ANTHROPIC|CLAUDE|NETFLIX|SPOTIFY|SUBSCRIPTION|APPLE\.COM|MICROSOFT|YOUTUBE/, "PAYMENT"],
+  [/DMV|DOUGLAS CTY|HONDA|TOYOTA|SHELL|EXXON|GAS|UBER|LYFT|PARKING|CAR WASH/, "TRANSPORT"],
+  [/MARKET|CAFE|COFFEE|RESTAUR|PIZZA|GROCER|FOOD|BURGER|KITCHEN/,      "FOOD"],
+  [/AMAZON|WAL-?MART|TARGET|COSTCO|STORE/,                             "SHOPPING"],
+];
+const ruleHit = (rules, s) => { s=s.toUpperCase(); for(const [re,c] of rules) if(re.test(s)) return c; return ""; };
+
+/* ------------------------------------------------------------- state ----- */
+let TX = [], RAW = "", SRC = "", MODE = "csv", Z = 1;
+let CAT1_COLOR = new Map();
+
+/* ------------------------------------------------------------- build ----- */
+function build(text, srcName){
+  RAW = text;
+  const rows = parseCSV(text);
+  if(!rows.length) throw new Error("The file is empty.");
+  /* the History export can start with blank / title lines: find the header */
+  const hi = rows.findIndex(r => col(r,"Run Date","Date")>=0 && col(r,"Amount","Amount ($)")>=0);
+  if(hi<0) throw new Error("Could not find a header row with Run Date and Amount columns.");
+  const head = rows[hi];
+  const iD=col(head,"Run Date","Date","Settlement Date"),
+        iA=col(head,"Action","Transaction"),
+        iDesc=col(head,"Description"),
+        iS=col(head,"Symbol"),
+        iT=col(head,"Type"),
+        iAmt=col(head,"Amount","Amount ($)"),
+        i2=col(head,"Category 2","Category2","Subcategory"),
+        i1=col(head,"Category 1","Category1","Category");
+  if(iA<0 && iDesc<0) throw new Error("Could not find an Action or Description column.");
+
+  TX = rows.slice(hi+1).map((r,idx)=>{
+    const dateStr = isoDate(r[iD]);
+    if(!dateStr) return null;                       /* disclaimer / footer lines */
+    const amtTxt = String(r[iAmt]??"").replace(/[$,\s]/g,"");
+    if(amtTxt==="" ) return null;
+    const amount = parseFloat(amtTxt.replace(/^\((.*)\)$/,"-$1"))||0;
+    let action = (iA>=0?(r[iA]||""):"").replace(/\s+/g," ").trim();
+    const desc = (iDesc>=0?(r[iDesc]||""):"").replace(/\s+/g," ").trim();
+    if(!action) action = desc;
+    else if(desc && !/^no description$/i.test(desc) && !action.toUpperCase().includes(desc.toUpperCase())) action += " — "+desc;
+    return {
+      i:idx, dateStr, date:new Date(dateStr+"T00:00:00"), ym:dateStr.slice(0,7),
+      action, symbol:(iS>=0?(r[iS]||""):"").trim(), type:(iT>=0?(r[iT]||""):"").trim(),
+      amount, payee: payee(action),
+      c1raw:(i1>=0?(r[i1]||""):"").trim(), c2raw:(i2>=0?(r[i2]||""):"").trim(),
+      kind:"", out:0, back:0, inc:0, c1inf:"", c2inf:"",
+    };
+  }).filter(Boolean);
+  if(!TX.length) throw new Error("No dated transaction rows found below the header.");
+
+  /* ---- kind -----------------------------------------------------------
+     transfer : money moving between your own accounts, or securities trades
+     spending : any other outflow
+     refund   : an inflow whose Category 2 is mostly spending (e.g. an ATM fee
+                rebate under "Cash exchange"); it is netted against spending
+     income   : every other inflow (interest, rewards, deposits ...)        */
+  const c2out=new Map(), c2in=new Map();
+  const isTransfer = t => TRANSFER_RE.test(t.action) || /TRANSFER/i.test(t.c2raw) || /TRANSFER/i.test(t.c1raw);
+  for(const t of TX){
+    if(isTransfer(t)) { t.kind="transfer"; continue; }
+    if(!t.c2raw) continue;
+    const m = t.amount<0 ? c2out : c2in;
+    m.set(t.c2raw,(m.get(t.c2raw)||0)+Math.abs(t.amount));
+  }
+  for(const t of TX){
+    if(t.kind==="transfer") continue;
+    if(t.amount<0){ t.kind="spending"; t.out=-t.amount; }
+    else if(t.c2raw && (c2out.get(t.c2raw)||0) > (c2in.get(t.c2raw)||0)){ t.kind="refund"; t.back=t.amount; }
+    else { t.kind="income"; t.inc=t.amount; }
+  }
+
+  /* ---- inference for blanks ------------------------------------------
+     A label the file already gives beats any rule: Category 1 is learned
+     from other rows sharing the same Category 2 (or payee), when they all
+     agree; keyword rules come next.                                       */
+  const agree = (keyFn) => {
+    const m=new Map();
+    for(const t of TX) if(t.c1raw && (t.kind==="spending"||t.kind==="refund")){
+      const k=keyFn(t); if(!k) continue;
+      const s=m.get(k)||new Set(); s.add(t.c1raw); m.set(k,s);
+    }
+    return new Map([...m].filter(([,s])=>s.size===1).map(([k,s])=>[k,[...s][0]]));
+  };
+  const byC2=agree(t=>t.c2raw), byPayee=agree(t=>t.payee);
+  const payeeC2=new Map();
+  for(const t of TX) if(t.c2raw && !payeeC2.has(t.payee)) payeeC2.set(t.payee,t.c2raw);
+
+  for(const t of TX){
+    if(t.kind==="spending"||t.kind==="refund"){
+      t.c1inf = t.c1raw || byC2.get(t.c2raw) || byPayee.get(t.payee) || ruleHit(SPEND_C1_RULES,t.action) || UNCAT;
+      t.c2inf = t.c2raw || payeeC2.get(t.payee) || t.payee;
+    } else if(t.kind==="income"){
+      t.c1inf = t.c1raw || "INCOME";
+      t.c2inf = t.c2raw || payeeC2.get(t.payee) || ruleHit(INCOME_C2_RULES,t.action) || t.payee;
+    } else {
+      t.c1inf = t.c1raw || "TRANSFER";
+      t.c2inf = t.c2raw || t.payee;
+    }
+  }
+
+  SRC = srcName;
+  TX.sort((a,b)=> a.dateStr<b.dateStr?-1:a.dateStr>b.dateStr?1:a.i-b.i);
+
+  /* stable colour per spending Category 1 (inferred view is the superset) */
+  const tot=new Map();
+  TX.filter(isSpend).forEach(t=>tot.set(t.c1inf,(tot.get(t.c1inf)||0)+t.out-t.back));
+  CAT1_COLOR = new Map();
+  [...tot.entries()].sort((a,b)=>b[1]-a[1]).map(([k])=>k).filter(k=>k!==UNCAT)
+    .forEach((k,i)=>{ if(i<SERIES.length) CAT1_COLOR.set(k, SERIES[i]); });
+  CAT1_COLOR.set(UNCAT,"--other");
+
+  el("loader").classList.add("hidden");
+  el("app").classList.remove("hidden");
+  ["modeSeg","pickBtn","expHtml"].forEach(id=>el(id)&&el(id).classList.remove("hidden"));
+  initFilters();
+  render();
+}
+const isSpend = t => t.kind==="spending" || t.kind==="refund";
+/* Income and transfer rows carry no Category 1 in the file; they are grouped
+   under a structural label rather than counted as Uncategorized.           */
+const cat1 = t => t.c1raw || (t.kind==="income" ? "INCOME" : t.kind==="transfer" ? "TRANSFER"
+                                : MODE==="infer" ? t.c1inf : UNCAT);
+const cat2 = t => t.c2raw || (MODE==="infer" ? t.c2inf : UNCAT);
+const source = t => t.symbol || t.payee;
+const colorOf = c => `var(${CAT1_COLOR.get(c) || "--other"})`;
+const kindOf = t => t.kind==="refund" ? "spending" : t.kind;
+
+/* ------------------------------------------------------------ filters ---- */
+function initFilters(){
+  const months=[...new Set(TX.map(t=>t.ym))].sort();
+  el("fMonth").innerHTML='<option value="">All months</option>'+
+    months.map(m=>`<option value="${m}">${monLabel(m)}</option>`).join("");
+  refreshCatFilters();
+  ["fMonth","fKind","fCat1","fCat2"].forEach(id=>el(id).onchange=render);
+  let th; el("fText").oninput=()=>{clearTimeout(th);th=setTimeout(render,180);};
+  el("fReset").onclick=()=>{["fMonth","fKind","fCat1","fCat2","fText"].forEach(id=>el(id).value="");render();};
+}
+function refreshCatFilters(){
+  const keep1=el("fCat1").value, keep2=el("fCat2").value;
+  const u=f=>[...new Set(TX.map(f))].sort((a,b)=>a.localeCompare(b));
+  const a1=u(cat1), a2=u(cat2);
+  el("fCat1").innerHTML='<option value="">All Category 1</option>'+a1.map(c=>`<option>${esc(c)}</option>`).join("");
+  el("fCat2").innerHTML='<option value="">All Category 2</option>'+a2.map(c=>`<option>${esc(c)}</option>`).join("");
+  el("fCat1").value = a1.includes(keep1)?keep1:"";
+  el("fCat2").value = a2.includes(keep2)?keep2:"";
+}
+function filtered(){
+  const m=el("fMonth").value, k=el("fKind").value, c1=el("fCat1").value, c2=el("fCat2").value,
+        q=el("fText").value.trim().toLowerCase();
+  return TX.filter(t=>
+    (!m||t.ym===m) && (!k||kindOf(t)===k) && (!c1||cat1(t)===c1) && (!c2||cat2(t)===c2) &&
+    (!q || t.action.toLowerCase().includes(q) || t.payee.toLowerCase().includes(q) ||
+           t.symbol.toLowerCase().includes(q) ||
+           cat1(t).toLowerCase().includes(q) || cat2(t).toLowerCase().includes(q))
+  );
+}
+
+/* --------------------------------------------------------- aggregation --- */
+/* value(t) for spending is charge minus refund; for income the amount. */
+function group(rows, keyFn){
+  const m=new Map();
+  for(const t of rows){
+    const k=keyFn(t);
+    let g=m.get(k);
+    if(!g) m.set(k, g={key:k, out:0, back:0, inc:0, n:0, max:0});
+    g.out+=t.out; g.back+=t.back; g.inc+=t.inc; g.n++;
+    g.max=Math.max(g.max, t.out||t.inc);
+  }
+  for(const g of m.values()) g.net = g.inc + g.out - g.back;   /* rows are one-sided */
+  return [...m.values()].sort((a,b)=>b.net-a.net);
+}
+
+/* ------------------------------------------------------------- tooltip --- */
+const tip=el("tip");
+function showTip(e, html){
+  tip.innerHTML=html; tip.style.opacity="1";
+  const r=tip.getBoundingClientRect();
+  let x=e.clientX+14, y=e.clientY-r.height-12;
+  if(x+r.width>innerWidth-8) x=e.clientX-r.width-14;
+  if(y<8) y=e.clientY+18;
+  tip.style.left=(x/Z)+"px"; tip.style.top=(y/Z)+"px";
+}
+const hideTip=()=>{tip.style.opacity="0";};
+addEventListener("scroll",hideTip,{passive:true});
+const tipRow = (k,v) => `<div class="r"><span>${k}</span><b>${v}</b></div>`;
+
+/* ------------------------------------------------- expandable bar tree --- */
+/* cfg: {host, rows, key, kid, kidLabel, color, noun, open:Set, all:Set} */
+const KID_CAP = 10;
+function drawTree(cfg){
+  const {host, rows, key, kid, color, open, all} = cfg;
+  const groups = group(rows, key).filter(g=>g.net>0 || g.n);
+  const total = groups.reduce((a,g)=>a+g.net,0);
+  const max = Math.max(...groups.map(g=>g.net), 1);
+  if(!groups.length){ host.innerHTML=`<div class="empty">No ${cfg.noun} in this view.</div>`; return {groups,total}; }
+
+  host.innerHTML = groups.map(g=>{
+    const isOpen = open.has(g.key);
+    return `<div class="bar-row cat" role="button" tabindex="0" aria-expanded="${isOpen}" data-k="${esc(g.key)}">
+        <div class="nm" title="${esc(g.key)}"><span class="tw">▶</span>${esc(g.key)}</div>
+        <div class="tr"><div class="fl" style="width:${Math.max(.6,100*Math.max(0,g.net)/max)}%;background:${color(g.key)}"></div></div>
+        <div class="vl">${usdS(g.net)}<span>${pct(g.net,total)}</span></div>
+      </div>` + (isOpen ? kidsHTML(cfg, g, total) : "");
+  }).join("");
+
+  const byKey = new Map(groups.map(g=>[g.key,g]));
+  host.querySelectorAll(".bar-row.cat").forEach(row=>{
+    const g = byKey.get(row.dataset.k);
+    const kids = group(rows.filter(t=>key(t)===g.key), kid).length;
+    const html=`<span class="t">${esc(g.key)}</span>
+      ${tipRow(cfg.noun==="spending"?"Net spending":"Total", usd(g.net))}
+      ${g.back?tipRow("Charged",usd(g.out))+tipRow("Refunds",usd(g.back)):""}
+      ${tipRow("Transactions",g.n)}
+      ${tipRow("Share",pct(g.net,total))}
+      ${tipRow(cfg.kidLabel+" values",kids)}
+      <div class="r" style="margin-top:4px">${open.has(g.key)?"Click to collapse":"Click to break down"}</div>`;
+    row.addEventListener("mousemove",e=>showTip(e,html));
+    row.addEventListener("mouseleave",hideTip);
+    const toggle=()=>{ open.has(g.key) ? open.delete(g.key) : open.add(g.key); hideTip(); drawTree(cfg); };
+    row.addEventListener("click",toggle);
+    row.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } });
+  });
+  host.querySelectorAll(".bar-row.kid").forEach(row=>{
+    const d=row.dataset;
+    const html=`<span class="t">${esc(d.k)}</span>
+      ${tipRow("Amount",usd(+d.net))}${tipRow("Transactions",d.n)}
+      ${tipRow("Share of "+esc(d.parent),pct(+d.net,+d.p))}${tipRow("Share of all",pct(+d.net,total))}`;
+    row.addEventListener("mousemove",e=>showTip(e,html));
+    row.addEventListener("mouseleave",hideTip);
+  });
+  host.querySelectorAll(".more").forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const k=b.dataset.more; all.has(k) ? all.delete(k) : all.add(k);
+    drawTree(cfg);
+  });
+  return {groups,total};
+}
+function kidsHTML(cfg, parent, total){
+  const kids = group(cfg.rows.filter(t=>cfg.key(t)===parent.key), cfg.kid);
+  const showAll = cfg.all.has(parent.key), hidden = Math.max(0, kids.length-KID_CAP);
+  const shown = (showAll||hidden<=1) ? kids : kids.slice(0,KID_CAP);
+  const max = Math.max(...kids.map(k=>k.net), 1);
+  const colour = cfg.color(parent.key);
+  let html = shown.map(k=>
+    `<div class="bar-row kid" data-k="${esc(k.key)}" data-n="${k.n}" data-net="${k.net}"
+          data-p="${parent.net}" data-parent="${esc(parent.key)}">
+       <div class="nm" title="${esc(k.key)}">${esc(k.key)}</div>
+       <div class="tr"><div class="fl" style="width:${Math.max(.6,100*Math.max(0,k.net)/max)}%;background:${colour}"></div></div>
+       <div class="vl">${usdS(k.net)}<span>${pct(k.net,parent.net)}</span></div>
+     </div>`).join("");
+  if(hidden>1){
+    const rest = kids.slice(KID_CAP).reduce((a,g)=>a+g.net,0);
+    html += showAll
+      ? `<button class="more" data-more="${esc(parent.key)}">Show fewer</button>`
+      : `<button class="more" data-more="${esc(parent.key)}">Show ${hidden} more · ${usdS(rest)}</button>`;
+  }
+  return `<div class="kids">${html}</div>`;
+}
+const SP_OPEN=new Set(), SP_ALL=new Set(), IN_OPEN=new Set(), IN_ALL=new Set();
+
+/* -------------------------------------------------------- sortable table - */
+function sortableTable(table, cols, rows, footRow){
+  const st = table._sort || (table._sort={key:cols.find(c=>c.sort!==false&&c.num)?.k||cols[0].k, dir:-1});
+  const cur = cols.find(c=>c.k===st.key) || cols[0];
+  const data = (typeof rows==="function" ? rows() : rows).slice().sort((a,b)=>{
+    const x=cur.val?cur.val(a):a[cur.k], y=cur.val?cur.val(b):b[cur.k];
+    if(typeof x==="number"&&typeof y==="number") return (x-y)*st.dir;
+    return String(x).localeCompare(String(y))*st.dir;
+  });
+  table.innerHTML =
+    "<thead><tr>"+cols.map(c=>
+      `<th class="${c.sort===false?"no-sort":""}" data-k="${c.k}">${esc(c.h)}${c.sort===false?"":
+        `<span class="ar">${st.key===c.k?(st.dir<0?"▼":"▲"):"⇅"}</span>`}</th>`).join("")+"</tr></thead>"+
+    "<tbody>"+(data.length?data.map(r=>"<tr>"+cols.map(c=>
+      `<td class="${c.cls||""} ${c.num?"num":""}">${c.cell(r)}</td>`).join("")+"</tr>").join("")
+      :`<tr><td colspan="${cols.length}" class="empty">Nothing in this view.</td></tr>`)+"</tbody>"+
+    (footRow&&data.length?`<tfoot><tr>${footRow}</tr></tfoot>`:"");
+  table.querySelectorAll("th:not(.no-sort)").forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k;
+    if(st.key===k) st.dir*=-1; else { st.key=k; st.dir=-1; }
+    sortableTable(table,cols,rows,footRow);
+  });
+}
+
+/* ---------------------------------------------- monthly cash-flow chart --- */
+function niceStep(rough){
+  if(rough<=0) return 1;
+  const mag=Math.pow(10,Math.floor(Math.log10(rough)));
+  return mag*([1,2,2.5,5,10].find(m=>rough<=m*mag)||10);
+}
+function flowChart(host, legendHost, rows){
+  const months=[...new Set(TX.map(t=>t.ym))].sort();
+  const sp=rows.filter(isSpend), inc=rows.filter(t=>t.kind==="income");
+  const present=new Set(group(sp,cat1).map(g=>g.key));
+  const keys=[...CAT1_COLOR.keys()].filter(k=>k!==UNCAT&&present.has(k));
+  const tail=[...present].filter(k=>!keys.includes(k));
+  const stack=keys.concat(tail.length?["Other"]:[]);
+  const colorFor=k=> k==="Other"?"var(--other)":colorOf(k);
+
+  const M_inc=new Map(months.map(m=>[m,{tot:0,by:new Map()}]));
+  const M_sp =new Map(months.map(m=>[m,new Map(stack.map(k=>[k,0]))]));
+  const M_tr =new Map(months.map(m=>[m,0]));
+  for(const t of inc){ const o=M_inc.get(t.ym); o.tot+=t.inc; const c=cat2(t); o.by.set(c,(o.by.get(c)||0)+t.inc); }
+  for(const t of sp){ const c=cat1(t), k=stack.includes(c)?c:"Other", mm=M_sp.get(t.ym); mm.set(k,mm.get(k)+t.out-t.back); }
+  for(const t of rows) if(t.kind==="transfer") M_tr.set(t.ym,M_tr.get(t.ym)+t.amount);
+  const incTot=months.map(m=>M_inc.get(m).tot);
+  const spTot =months.map(m=>[...M_sp.get(m).values()].reduce((a,b)=>a+Math.max(0,b),0));
+  const net   =months.map((m,i)=>incTot[i]-spTot[i]);
+
+  legendHost.innerHTML =
+    (incTot.some(v=>v)?`<li><i style="background:var(--income)"></i>Income</li>`:"")+
+    stack.map(k=>`<li><i style="background:${colorFor(k)}"></i>${esc(k)}${k==="Other"?` (${tail.length} smaller)`:""}</li>`).join("")+
+    `<li><i class="dot" style="background:var(--text)"></i>Net cash flow</li>`;
+
+  /* geometry: a shared step above and below zero */
+  const W=Math.max(host.clientWidth||720, 320), H=340;
+  const M={t:22,r:8,b:30,l:56};
+  const pw=W-M.l-M.r, ph=H-M.t-M.b;
+  const top=Math.max(...incTot,0), bot=Math.max(...spTot,0);
+  const step=niceStep(Math.max(top,bot,1)/3);
+  const up=Math.max(top?1:0,Math.ceil(top/step)), dn=Math.max(bot?1:0,Math.ceil(bot/step));
+  const span=Math.max(1,up+dn)*step;
+  const y=v=>M.t+((up*step-v)/span)*ph;
+  const band=pw/months.length, bw=Math.min(46,band*.62);
+  const rTop=(x,yt,w,h)=>{ const r=Math.min(4,h/2,w/2);
+    return `M${x},${yt+h} L${x},${yt+r} Q${x},${yt} ${x+r},${yt} L${x+w-r},${yt} Q${x+w},${yt} ${x+w},${yt+r} L${x+w},${yt+h} Z`; };
+  const rBot=(x,yt,w,h)=>{ const r=Math.min(4,h/2,w/2);
+    return `M${x},${yt} L${x+w},${yt} L${x+w},${yt+h-r} Q${x+w},${yt+h} ${x+w-r},${yt+h} L${x+r},${yt+h} Q${x},${yt+h} ${x},${yt+h-r} Z`; };
+
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly income, spending and net cash flow">`;
+  for(let i=-dn;i<=up;i++){
+    const v=i*step, yy=y(v);
+    svg+=`<line x1="${M.l}" x2="${W-M.r}" y1="${yy}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/>
+          <text x="${M.l-9}" y="${yy+4}" text-anchor="end">${compact(v)}</text>`;
+  }
+  svg+=`<line x1="${M.l}" x2="${W-M.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)" stroke-width="1"/>`;
+
+  const pts=[];
+  months.forEach((m,mi)=>{
+    const cx=M.l+band*mi+band/2, x=cx-bw/2;
+    if(incTot[mi]>0){
+      const yt=y(incTot[mi]), h=Math.max(1,y(0)-yt-1);
+      svg+=`<path class="seg-rect" d="${rTop(x,yt,bw,h)}" fill="var(--income)" data-kind="inc" data-m="${m}" data-i="${mi}"/>`;
+      svg+=`<text class="val" x="${cx}" y="${yt-6}" text-anchor="middle">${compact(incTot[mi])}</text>`;
+    }
+    let acc=0;
+    const segs=stack.map(k=>({k,v:Math.max(0,M_sp.get(m).get(k)||0)})).filter(s=>s.v>0);
+    segs.forEach((s,si)=>{
+      const y0=y(-acc), y1=y(-(acc+s.v)); acc+=s.v;
+      const gap = si<segs.length-1 ? 2 : 0;
+      const yt=y0+(si===0?1:0), h=Math.max(1,y1-yt-gap);
+      const d = si===segs.length-1 ? rBot(x,yt,bw,h) : `M${x},${yt} h${bw} v${h} h${-bw} Z`;
+      svg+=`<path class="seg-rect" d="${d}" fill="${colorFor(s.k)}" data-kind="sp" data-m="${m}" data-i="${mi}" data-k="${esc(s.k)}" data-v="${s.v}"/>`;
+    });
+    if(spTot[mi]>0) svg+=`<text class="val" x="${cx}" y="${y(-spTot[mi])+14}" text-anchor="middle">${compact(-spTot[mi])}</text>`;
+    svg+=`<text x="${cx}" y="${H-M.b+20}" text-anchor="middle">${MONTHS[+m.slice(5,7)-1]}${months.length>12||mi===0||m.endsWith("-01")?" ’"+m.slice(2,4):""}</text>`;
+    pts.push([cx,y(net[mi]),mi]);
+  });
+  if(pts.length>1) svg+=`<polyline points="${pts.map(p=>p[0]+","+p[1]).join(" ")}" fill="none" stroke="var(--text2)" stroke-width="1.3" stroke-dasharray="3 3"/>`;
+  pts.forEach(([cx,cy,mi])=>{
+    svg+=`<circle class="netdot" cx="${cx}" cy="${cy}" r="4.2" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5" data-i="${mi}"/>`;
+  });
+  svg+="</svg>";
+  host.innerHTML=svg;
+
+  const monthTip = (mi,extra) => `<span class="t">${monLabel(months[mi])}${extra?" · "+extra:""}</span>`;
+  host.querySelectorAll(".seg-rect").forEach(p=>{
+    p.addEventListener("mousemove",e=>{
+      const d=p.dataset, mi=+d.i;
+      host.classList.add("dim"); host.querySelectorAll(".seg-rect.hot").forEach(x=>x.classList.remove("hot")); p.classList.add("hot");
+      if(d.kind==="inc"){
+        const by=[...M_inc.get(d.m).by].sort((a,b)=>b[1]-a[1]);
+        showTip(e, monthTip(mi,"Income")+by.map(([k,v])=>tipRow(esc(k),usd(v))).join("")+
+          `<div style="border-top:1px solid var(--grid);margin-top:4px;padding-top:4px">${tipRow("Total income",usd(incTot[mi]))}</div>`);
+      } else {
+        showTip(e, monthTip(mi,esc(d.k))+tipRow("Spending",usd(+d.v))+tipRow("Month spending",usd(spTot[mi]))+
+          tipRow("Share of month",pct(+d.v,spTot[mi])));
+      }
+    });
+    p.addEventListener("mouseleave",()=>{host.classList.remove("dim");p.classList.remove("hot");hideTip();});
+  });
+  host.querySelectorAll(".netdot").forEach(c=>{
+    c.addEventListener("mousemove",e=>{ const mi=+c.dataset.i;
+      showTip(e, monthTip(mi,"Net")+tipRow("Income",usd(incTot[mi]))+tipRow("Spending",usd(-spTot[mi]))+
+        tipRow("Net cash flow",`<span class="${net[mi]<0?"neg":"pos"}">${usd(net[mi])}</span>`)+
+        (M_tr.get(months[mi])?tipRow("Transfers (excluded)",usd(M_tr.get(months[mi]))):""));
+    });
+    c.addEventListener("mouseleave",hideTip);
+  });
+
+  /* table view of the same numbers: every category gets its own row */
+  const cats=group(sp,cat1);
+  const cell=new Map(cats.map(g=>[g.key,new Map()]));
+  for(const t of sp){ const r=cell.get(cat1(t)); r.set(t.ym,(r.get(t.ym)||0)+t.out-t.back); }
+  const fmt=(v,cls)=> v ? `<span class="${cls||""}">${usdS(v)}</span>` : `<span class="dim">—</span>`;
+  const sum=a=>a.reduce((x,y)=>x+y,0);
+  const trTot=months.map(m=>M_tr.get(m));
+  let h=`<thead><tr><th class="no-sort">Line</th>${months.map(m=>`<th class="no-sort">${MONTHS[+m.slice(5,7)-1]}</th>`).join("")}<th class="no-sort">Total</th></tr></thead><tbody>`;
+  h+=`<tr><td><span class="sw" style="background:var(--income)"></span><b>Income</b></td>${incTot.map(v=>`<td class="num">${fmt(v,"pos")}</td>`).join("")}<td class="num"><b>${fmt(sum(incTot),"pos")}</b></td></tr>`;
+  for(const g of cats){
+    const vals=months.map(m=>cell.get(g.key).get(m)||0);
+    h+=`<tr><td><span class="sw" style="background:${colorOf(g.key)}"></span>${esc(g.key)}</td>${vals.map(v=>`<td class="num">${fmt(-v)}</td>`).join("")}<td class="num">${fmt(-g.net)}</td></tr>`;
+  }
+  h+=`<tr class="sumrow"><td>Total spending</td>${spTot.map(v=>`<td class="num">${fmt(-v,"neg")}</td>`).join("")}<td class="num">${fmt(-sum(spTot),"neg")}</td></tr>`;
+  h+=`<tr class="sumrow"><td>Net cash flow</td>${net.map(v=>`<td class="num">${fmt(v,v<0?"neg":"pos")}</td>`).join("")}<td class="num">${fmt(sum(net),sum(net)<0?"neg":"pos")}</td></tr>`;
+  if(trTot.some(v=>v)) h+=`<tr><td class="dim" style="opacity:.75">Transfers &amp; trades (not in net)</td>${trTot.map(v=>`<td class="num">${fmt(v)}</td>`).join("")}<td class="num">${fmt(sum(trTot))}</td></tr>`;
+  el("mtbl").innerHTML=h+"</tbody>";
+}
+
+/* ---------------------------------------------------- recurring charges --- */
+/* A Category 2 charged in at least three different months.  Uses the whole
+   file (not the month filter) so cadence can be measured.                  */
+function recurring(){
+  const by=new Map();
+  for(const t of TX) if(t.kind==="spending"){ const k=cat2(t); if(!by.has(k)) by.set(k,[]); by.get(k).push(t); }
+  const out=[];
+  for(const [k,list] of by){
+    const months=new Set(list.map(t=>t.ym));
+    if(months.size<3) continue;
+    list.sort((a,b)=>a.date-b.date);
+    const gaps=list.slice(1).map((t,i)=>Math.round((t.date-list[i].date)/864e5)).sort((a,b)=>a-b);
+    const med=gaps.length?gaps[Math.floor(gaps.length/2)]:0;
+    const amts=list.map(t=>t.out), total=amts.reduce((a,b)=>a+b,0), avg=total/list.length;
+    const last=list[list.length-1];
+    const cadence = med>=26&&med<=35?"Monthly": med>=6&&med<=8?"Weekly": med>=13&&med<=16?"Bi-weekly":
+                    med>=85&&med<=95?"Quarterly": med>=350&&med<=380?"Yearly":`~${med} days`;
+    out.push({key:k, c1:cat1(last), n:list.length, months:months.size, total, avg,
+      min:Math.min(...amts), max:Math.max(...amts), last:last.dateStr, lastAmt:last.out, med, cadence,
+      annual: med>0 ? avg*365/med : 0});
+  }
+  return out;
+}
+
+/* -------------------------------------------------------------- render --- */
+function render(){
+  const rows=filtered();
+  const sp=rows.filter(isSpend), inc=rows.filter(t=>t.kind==="income"), tr=rows.filter(t=>t.kind==="transfer");
+  const charged=sp.reduce((a,t)=>a+t.out,0), refunds=sp.reduce((a,t)=>a+t.back,0);
+  const spend=charged-refunds, income=inc.reduce((a,t)=>a+t.inc,0);
+  const interest=inc.filter(t=>/INTEREST/i.test(cat2(t)+" "+t.action)).reduce((a,t)=>a+t.inc,0);
+  const trNet=tr.reduce((a,t)=>a+t.amount,0);
+  const months=[...new Set(rows.map(t=>t.ym))].sort();
+  const g1=group(sp,cat1);
+  const top1=g1[0];
+  const rec=recurring();
+  const recMonthly=rec.filter(r=>r.cadence==="Monthly").reduce((a,r)=>a+r.lastAmt,0);
+
+  /* subline + banner */
+  const all=TX.map(t=>t.dateStr);
+  el("subline").innerHTML=`${esc(SRC)} · ${TX.length} transactions · ${all[0]} → ${all[all.length-1]}`;
+
+  const spAll=TX.filter(isSpend), inAll=TX.filter(t=>t.kind==="income");
+  const have1=spAll.filter(t=>t.c1raw).length, have2=TX.filter(t=>t.c2raw).length;
+  el("covBanner").innerHTML = MODE==="csv"
+    ? `<span class="ico">⚠</span><div>The CSV gives a Category 1 to <b>${have1} of ${spAll.length}</b> spending rows
+        (${pct(have1,spAll.length)}) and a Category 2 to <b>${have2} of ${TX.length}</b> rows (${pct(have2,TX.length)}).
+        Income rows are grouped under <b>INCOME</b> and transfers under <b>TRANSFER</b>; any other blank is counted as
+        <b>Uncategorized</b>. ${have1<spAll.length||have2<TX.length?"Switch to <b>Infer blanks</b> to classify the rest from the description.":""}</div>`
+    : `<span class="ico">ⓘ</span><div>Showing <b>inferred</b> categories. Values the CSV carries are kept as they are; blanks are
+        filled by reusing your own label for the same Category 2 or payee, then by keyword rules on the description.
+        Inferred values are marked <span class="chip inf">inferred</span> in the transaction table.</div>`;
+
+  /* KPIs */
+  const avgSp = months.length ? spend/months.length : 0;
+  const netFlow = income-spend;
+  el("kpis").innerHTML=`
+    <div class="kpi"><div class="lab">Income</div><div class="val pos">${usdS(income)}</div>
+      <div class="note">${inc.length} credit${inc.length===1?"":"s"} · interest ${usd(interest)}</div></div>
+    <div class="kpi"><div class="lab">Spending</div><div class="val">${usdS(spend)}</div>
+      <div class="note">${usd0(charged)} charged${refunds?` · ${usd(refunds)} refunded`:""}</div></div>
+    <div class="kpi"><div class="lab">Net cash flow</div><div class="val ${netFlow<0?"neg":"pos"}">${usdS(netFlow)}</div>
+      <div class="note">income minus spending</div></div>
+    <div class="kpi"><div class="lab">Transfers &amp; trades</div><div class="val">${usdS(trNet)}</div>
+      <div class="note">${tr.length} row${tr.length===1?"":"s"} · not counted above</div></div>
+    <div class="kpi"><div class="lab">Avg spend / month</div><div class="val">${usdS(avgSp)}</div>
+      <div class="note">across ${months.length} month${months.length===1?"":"s"}</div></div>
+    <div class="kpi"><div class="lab">Top spending</div><div class="val sm">${top1?esc(top1.key):"—"}</div>
+      <div class="note">${top1?usdS(top1.net)+" · "+pct(top1.net,spend)+" of spending":""}</div></div>
+    <div class="kpi"><div class="lab">Recurring / month</div><div class="val">${usdS(recMonthly)}</div>
+      <div class="note">${rec.filter(r=>r.cadence==="Monthly").length} monthly charge${rec.filter(r=>r.cadence==="Monthly").length===1?"":"s"}, latest amounts</div></div>`;
+
+  /* chart */
+  flowChart(el("mChart"), el("mLegend"), rows);
+
+  /* trees */
+  el("sphint").innerHTML=`${g1.length} categor${g1.length===1?"y":"ies"} · ${usdS(spend)} net of refunds · <b>click</b> to break down by Category 2`;
+  drawTree({host:el("spbars"), rows:sp, key:cat1, kid:cat2, kidLabel:"Category 2", color:colorOf,
+            noun:"spending", open:SP_OPEN, all:SP_ALL});
+  const gi=group(inc,cat2);
+  el("inhint").innerHTML=`${gi.length} source${gi.length===1?"":"s"} · ${usdS(income)} total · <b>click</b> to break down by symbol / payer`;
+  drawTree({host:el("inbars"), rows:inc, key:cat2, kid:source, kidLabel:"Source", color:()=> "var(--income)",
+            noun:"income", open:IN_OPEN, all:IN_ALL});
+
+  /* spending table */
+  sortableTable(el("sptbl"),[
+    {h:"Category 1",k:"key",cell:g=>`<span class="sw" style="background:${colorOf(g.key)}"></span>${esc(g.key)}`},
+    {h:"% of spending",k:"p",num:true,val:g=>g.net,cell:g=>pct(g.net,spend)},
+    {h:"Net spending",k:"net",num:true,cell:g=>`<b>${usd(g.net)}</b>`},
+    {h:"Charged",k:"out",num:true,cell:g=>usd(g.out)},
+    {h:"Refunds",k:"back",num:true,cell:g=>g.back?`<span class="pos">${usd(g.back)}</span>`:"—"},
+    {h:"Txns",k:"n",num:true,cell:g=>g.n},
+    {h:"Avg / month",k:"am",num:true,val:g=>g.net/Math.max(1,months.length),cell:g=>usd(g.net/Math.max(1,months.length))},
+    {h:"Largest",k:"max",num:true,cell:g=>usd(g.max)},
+  ],g1,`<td>Total</td><td class="num">100%</td><td class="num">${usd(spend)}</td><td class="num">${usd(charged)}</td>
+       <td class="num">${refunds?usd(refunds):"—"}</td><td class="num">${sp.length}</td>
+       <td class="num">${usd(avgSp)}</td><td class="num">${usd(Math.max(0,...sp.map(t=>t.out)))}</td>`);
+
+  /* recurring */
+  const recAnnual=rec.reduce((a,r)=>a+r.annual,0);
+  el("rechint").innerHTML = rec.length
+    ? `${rec.length} Category 2 value${rec.length===1?"":"s"} charged in three or more months · about <b>${usd0(recAnnual)}</b> a year at the average amount and typical spacing. Uses the whole file, ignoring the filters above.`
+    : "No Category 2 is charged in three or more different months.";
+  if(!el("rectbl")._sort) el("rectbl")._sort={key:"annual",dir:-1};
+  sortableTable(el("rectbl"),[
+    {h:"Category 2",k:"key",cell:r=>esc(r.key)},
+    {h:"Category 1",k:"c1",cell:r=>`<span class="sw" style="background:${colorOf(r.c1)}"></span>${esc(r.c1)}`},
+    {h:"Cadence",k:"med",num:true,cell:r=>`<span class="chip">${r.cadence}</span>`},
+    {h:"Charges",k:"n",num:true,cell:r=>r.n},
+    {h:"Avg",k:"avg",num:true,cell:r=>usd(r.avg)},
+    {h:"Range",k:"max",num:true,cell:r=>r.min===r.max?usd(r.min):`${usd(r.min)} – ${usd(r.max)}`},
+    {h:"Last charged",k:"last",cell:r=>`${r.last} · ${usd(r.lastAmt)}`},
+    {h:"Total paid",k:"total",num:true,cell:r=>usd(r.total)},
+    {h:"Est. per year",k:"annual",num:true,cell:r=>`<b>${usd0(r.annual)}</b>`},
+  ],rec, rec.length?`<td>Total</td><td></td><td></td><td class="num">${rec.reduce((a,r)=>a+r.n,0)}</td><td></td><td></td><td></td>
+    <td class="num">${usd(rec.reduce((a,r)=>a+r.total,0))}</td><td class="num">${usd0(recAnnual)}</td>`:"");
+
+  /* transactions */
+  const infChip=(t,lvl)=> MODE==="infer" && !(lvl===1?t.c1raw:t.c2raw) &&
+      (lvl===2 || isSpend(t)) && (lvl===1?cat1(t):cat2(t))!==UNCAT ? ' <span class="chip inf">inferred</span>' : "";
+  if(!el("txtbl")._sort) el("txtbl")._sort={key:"date",dir:-1};
+  sortableTable(el("txtbl"),[
+    {h:"Date",k:"date",val:t=>t.dateStr+String(t.i).padStart(6,"0"),cell:t=>t.dateStr},
+    {h:"Description",k:"action",cls:"desc",cell:t=>esc(t.action)},
+    {h:"Kind",k:"kind",cell:t=>`<span class="chip k-${t.kind}">${KIND_LABEL[t.kind]}</span>`},
+    {h:"Category 1",k:"c1",val:t=>cat1(t),cell:t=>
+      `${isSpend(t)?`<span class="sw" style="background:${colorOf(cat1(t))}"></span>`:""}${esc(cat1(t))}${infChip(t,1)}`},
+    {h:"Category 2",k:"c2",val:t=>cat2(t),cell:t=>`${esc(cat2(t))}${infChip(t,2)}`},
+    {h:"Symbol",k:"symbol",cell:t=>t.symbol?`<span class="chip">${esc(t.symbol)}</span>`:"<span class='dim'>—</span>"},
+    {h:"Amount",k:"amount",num:true,cell:t=>`<span class="${t.amount<0?"neg":"pos"}">${usd(t.amount)}</span>`},
+  ],rows);
+  const sumAmt=rows.reduce((a,t)=>a+t.amount,0);
+  el("txcount").textContent=`${rows.length} of ${TX.length} rows shown · ${usd(sumAmt)} net change in cash over these rows`;
+
+  el("foot").innerHTML=`${EMBEDDED?"Self-contained export · data embedded in this file · ":""}Generated ${new Date().toLocaleString()} · categories from
+    <b>${MODE==="csv"?"the CSV only":"CSV + description inference"}</b> · refunds and fee rebates are netted against spending;
+    transfers between accounts and securities trades are excluded from income and spending.`;
+}
+
+/* ---------------------------------------------------------------- export - */
+function download(name, text, mime){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:(mime||"text/csv")+";charset=utf-8"}));
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+el("expTx").onclick=()=>{
+  download("cash_transactions_filtered.csv",
+    ["Run Date,Action,Symbol,Type,Amount,Kind,Category 2,Category 1,Category 2 source,Category 1 source"]
+    .concat(filtered().map(t=>[q(t.dateStr),q(t.action),q(t.symbol),q(t.type),t.amount,q(KIND_LABEL[t.kind]),
+      q(cat2(t)),q(cat1(t)),
+      q(t.c2raw?"csv":(MODE==="infer"?"inferred":"blank")),
+      q(t.c1raw?"csv":(t.kind==="income"||t.kind==="transfer"?"kind":MODE==="infer"?"inferred":"blank"))].join(","))).join("\n"));
+};
+el("expSum").onclick=()=>{
+  const rows=filtered(), out=["Section,Category,Amount,Charged,Refunds,Transactions"];
+  group(rows.filter(isSpend),cat1).forEach(g=>out.push(["Spending · Category 1",q(g.key),g.net.toFixed(2),g.out.toFixed(2),g.back.toFixed(2),g.n].join(",")));
+  group(rows.filter(isSpend),cat2).forEach(g=>out.push(["Spending · Category 2",q(g.key),g.net.toFixed(2),g.out.toFixed(2),g.back.toFixed(2),g.n].join(",")));
+  group(rows.filter(t=>t.kind==="income"),cat2).forEach(g=>out.push(["Income · Category 2",q(g.key),g.net.toFixed(2),"","",g.n].join(",")));
+  group(rows.filter(t=>t.kind==="transfer"),cat2).forEach(g=>out.push(["Transfers",q(g.key),
+    rows.filter(t=>t.kind==="transfer"&&cat2(t)===g.key).reduce((a,t)=>a+t.amount,0).toFixed(2),"","",g.n].join(",")));
+  download("cash_category_summary.csv",out.join("\n"));
+};
+const jenc = v => JSON.stringify(v).replace(/</g,"\\u003c");
+/* The exported document as a string; also used by the combined report. */
+function exportDoc(){
+  if(!TX.length) return null;
+  const init = {
+    mode: MODE, src: SRC, theme: document.documentElement.getAttribute("data-theme") || "", z: Z,
+    f: { month:el("fMonth").value, kind:el("fKind").value, c1:el("fCat1").value, c2:el("fCat2").value, q:el("fText").value }
+  };
+  const payload =
+    `<${TAG} id="csvdata" type="application/json">${jenc(RAW)}</${TAG}>\n`+
+    `<${TAG} id="initdata" type="application/json">${jenc(init)}</${TAG}>\n`;
+  return TEMPLATE.replace("<!--DATA-->", ()=>payload);
+}
+function exportHTML(){
+  const doc = exportDoc(); if(!doc) return;
+  const base = (SRC||"report").replace(/\.csv$/i,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+  download(`${base||"cash-account"}-report-${new Date().toISOString().slice(0,10)}.html`, doc, "text/html");
+}
+if(el("expHtml")) el("expHtml").onclick=exportHTML;
+
+/* ------------------------------------------------------------- controls -- */
+el("modeCsv").onclick=()=>setMode("csv");
+el("modeInfer").onclick=()=>setMode("infer");
+function setMode(m){
+  if(MODE===m) return;
+  MODE=m;
+  el("modeCsv").setAttribute("aria-pressed",String(m==="csv"));
+  el("modeInfer").setAttribute("aria-pressed",String(m==="infer"));
+  if(TX.length){ refreshCatFilters(); render(); }
+}
+el("themeBtn").onclick=()=>{
+  const dark = document.documentElement.getAttribute("data-theme")==="dark";
+  document.documentElement.setAttribute("data-theme", dark?"light":"dark");
+  remember("theme", dark?"light":"dark");
+  if(TX.length) render();
+};
+const FS_STEPS=[0.8,0.9,1,1.1,1.25,1.4,1.6,1.8];
+function setFont(z, save){
+  Z = FS_STEPS.includes(z) ? z : 1;
+  document.documentElement.style.setProperty("--z", Z);
+  el("fsReset").textContent = Math.round(Z*100)+"%";
+  el("fsDown").disabled = Z<=FS_STEPS[0];
+  el("fsUp").disabled   = Z>=FS_STEPS[FS_STEPS.length-1];
+  if(save) remember("font", String(Z));
+  if(TX.length) render();
+}
+const stepFont = d => setFont(FS_STEPS[Math.min(FS_STEPS.length-1, Math.max(0, FS_STEPS.indexOf(Z)+d))], true);
+el("fsUp").onclick   = ()=>stepFont(+1);
+el("fsDown").onclick = ()=>stepFont(-1);
+el("fsReset").onclick= ()=>setFont(1,true);
+
+function remember(k,v){ try{ localStorage.setItem("car."+k,v); }catch(e){} }
+function recall(k){ try{ return localStorage.getItem("car."+k); }catch(e){ return null; } }
+(function restore(){
+  const t=recall("theme"); if(t==="dark"||t==="light") document.documentElement.setAttribute("data-theme",t);
+  setFont(parseFloat(recall("font"))||1, false);
+})();
+let rt; addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(TX.length)render();},200);});
+
+/* ------------------------------------------------------------- loading --- */
+function load(file){
+  const r=new FileReader();
+  r.onload=()=>{ try{ build(r.result,file.name); el("err").textContent=""; }
+                 catch(e){ el("err").textContent=e.message; } };
+  r.onerror=()=>{ el("err").textContent="Could not read that file."; };
+  r.readAsText(file);
+}
+el("file").onchange=e=>{ if(e.target.files[0]) load(e.target.files[0]); };
+el("chooseBtn").onclick=()=>el("file").click();
+if(el("pickBtn")) el("pickBtn").onclick=()=>{ el("file").value=""; el("file").click(); };
+const drop=el("drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) load(f); });
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",e=>e.preventDefault());
+
+/* An exported copy carries its own data; otherwise try a History file sitting
+   next to this page (works over http://; file:// is blocked by the browser). */
+if(EMBEDDED){
+  ["expHtml","pickBtn"].forEach(id=>{ const b=el(id); if(b) b.remove(); });
+  try{
+    const init=JSON.parse(el("initdata").textContent)||{};
+    if(init.theme) document.documentElement.setAttribute("data-theme",init.theme);
+    if(init.z) setFont(init.z,false);
+    MODE = init.mode==="infer" ? "infer" : "csv";
+    el("modeCsv").setAttribute("aria-pressed",String(MODE==="csv"));
+    el("modeInfer").setAttribute("aria-pressed",String(MODE==="infer"));
+    build(JSON.parse(el("csvdata").textContent), init.src||"embedded history");
+    const f=init.f||{};
+    el("fMonth").value=f.month||""; el("fKind").value=f.kind||"";
+    el("fCat1").value=f.c1||"";     el("fCat2").value=f.c2||""; el("fText").value=f.q||"";
+    if(f.month||f.kind||f.c1||f.c2||f.q) render();
+  }catch(e){ el("err").textContent="This exported copy could not be read: "+e.message; }
+} else {
+  (async()=>{
+    for(const name of DEFAULT_CSVS){
+      try{
+        const r=await fetch(encodeURIComponent(name));
+        if(r.ok){ build(await r.text(), name); return; }
+      }catch(e){}
+    }
+  })();
+}
+</script>
+</body>
+</html>
