@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investment Account Report</title>
+<style>
+  :root{
+    color-scheme: light;
+    --page:#f9f9f9; --surface:#ffffff;
+    --text:#191919; --text2:#666666;
+    --grid:#e7e7e7; --axis:#c2c2c2; --ring:rgba(11,11,11,.10);
+    --track:#f0f0f0;
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+    --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+    --other:#9c9c9c;
+    --good:#0aac23; --critical:#dc3c3d; --warning:#fbb315;
+    --up:#006c10; --income:#0f9d58;
+    --radius:12px;
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:#0b0b0b; --surface:#191919;
+    --text:#efefef; --text2:#9c9c9c;
+    --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,.10);
+    --track:#242424;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05;
+    --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+    --other:#777777; --up:#53c556; --income:#2fbf6a;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--page); color:var(--text);
+    font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{zoom:var(--z,1);
+        max-width:min(1180px, calc(100vw / var(--z,1) - 32px));
+        margin:0 auto;padding:28px 16px 72px}
+
+  header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+  h1{font-size:26px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--text2);font-size:13.5px;margin:0}
+  .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+  .card .tools{margin-left:0}
+  button,select,input[type=search]{
+    font:inherit;font-size:13px;color:var(--text);background:var(--surface);
+    border:1px solid var(--ring);border-radius:8px;padding:7px 11px;cursor:pointer;
+  }
+  input[type=search]{cursor:text;min-width:180px}
+  button:hover,select:hover{border-color:var(--axis)}
+  button:disabled{opacity:.45;cursor:default}
+  button.primary{background:var(--s1);color:#fff;border-color:transparent}
+  .seg{display:inline-flex;background:var(--track);border-radius:9px;padding:3px;gap:3px}
+  .seg button{background:transparent;border:0;border-radius:7px;padding:6px 12px;color:var(--text2);font-weight:500}
+  .seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+  .card{
+    background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);
+    padding:20px 20px 18px;margin-bottom:18px;
+  }
+  .card > h2{font-size:16px;margin:0 0 3px;font-weight:650;letter-spacing:-.005em}
+  .card > .hint{color:var(--text2);font-size:12.5px;margin:0 0 18px}
+
+  .banner{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--surface);border:1px solid var(--ring);border-left:3px solid var(--warning);
+    border-radius:10px;padding:13px 16px;margin-bottom:18px;font-size:13.5px;color:var(--text2)
+  }
+  .banner b{color:var(--text);font-weight:600}
+  .banner .ico{flex:none;font-size:15px;line-height:1.35}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:16px 18px}
+  .kpi .lab{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px}
+  .kpi .val{font-size:27px;font-weight:620;letter-spacing:-.02em;line-height:1.1}
+  .kpi .note{font-size:12px;color:var(--text2);margin-top:5px}
+  .kpi .val.sm{font-size:19px}
+
+  .bars{display:flex;flex-direction:column;gap:9px}
+  .bar-row{display:grid;grid-template-columns:minmax(96px,220px) 1fr minmax(78px,auto);gap:12px;align-items:center;cursor:default}
+  .bar-row .nm{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar-row .tr{background:var(--track);border-radius:4px;height:16px;position:relative;overflow:hidden}
+  .bar-row .fl{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;transition:width .35s ease}
+  .bar-row .vl{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+  .bar-row .vl span{color:var(--text2);font-size:11.5px;margin-left:6px}
+  .bar-row:hover .nm{color:var(--s1)}
+  @media (max-width:560px){ .bar-row{grid-template-columns:1fr minmax(70px,auto);grid-template-areas:"nm vl" "tr tr"}
+    .bar-row .nm{grid-area:nm}.bar-row .tr{grid-area:tr}.bar-row .vl{grid-area:vl} }
+
+  .bar-row.cat{cursor:pointer;border-radius:7px;padding:3px 5px;margin:0 -5px}
+  .bar-row.cat:hover{background:color-mix(in srgb,var(--s1) 7%,transparent)}
+  .bar-row.cat:focus-visible{outline:2px solid var(--s1);outline-offset:1px}
+  .bar-row.cat[aria-expanded="true"] .nm{font-weight:600}
+  .tw{display:inline-block;width:13px;font-size:9px;color:var(--text2);transition:transform .15s}
+  .bar-row.cat[aria-expanded="true"] .tw{transform:rotate(90deg)}
+  .kids{display:flex;flex-direction:column;gap:7px;margin:9px 0 14px 6px;
+        padding:2px 0 2px 16px;border-left:1px solid var(--grid)}
+  .kids .nm{color:var(--text2);font-size:12.5px}
+  .kids .tr{height:11px}
+  .kids .vl{font-size:12.5px}
+  .kids .bar-row:hover .nm{color:var(--text)}
+  .more{font:inherit;font-size:12px;color:var(--s1);background:none;border:0;padding:2px 0;
+        cursor:pointer;text-align:left;align-self:flex-start}
+  .more:hover{text-decoration:underline}
+  .empty{color:var(--text2);font-size:13px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;padding:0;list-style:none;font-size:12.5px;color:var(--text2)}
+  .legend li{display:flex;align-items:center;gap:7px}
+  .legend i{width:11px;height:11px;border-radius:3px;flex:none}
+  .legend i.dot{border-radius:50%;width:9px;height:9px}
+
+  .chart-host{width:100%;overflow:hidden}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  svg text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--text2)}
+  svg text.val{font-size:11px;fill:var(--text2);font-variant-numeric:tabular-nums}
+  .seg-rect{transition:opacity .12s ease}
+  .chart-host.dim .seg-rect{opacity:.35}
+  .chart-host.dim .seg-rect.hot{opacity:1}
+
+  .tbl-host{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{
+    color:var(--text2);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;
+    position:sticky;top:0;background:var(--surface);cursor:pointer;user-select:none;border-bottom-color:var(--axis)
+  }
+  th.no-sort{cursor:default}
+  th .ar{opacity:.45;font-size:9px;margin-left:3px}
+  td.num{font-variant-numeric:tabular-nums}
+  td.desc{white-space:normal;min-width:260px;text-align:left}
+  th[data-k="action"]{text-align:left}
+  tbody tr:hover{background:color-mix(in srgb,var(--s1) 6%,transparent)}
+  tfoot td{font-weight:650;border-top:1px solid var(--axis);border-bottom:0;padding-top:11px}
+  tr.sumrow td{font-weight:650;border-top:1px solid var(--axis)}
+  .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;vertical-align:1px}
+  .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;background:var(--track);color:var(--text2)}
+  .chip.inf{background:color-mix(in srgb,var(--s4) 22%,transparent);color:var(--text)}
+  .chip.k-income{background:color-mix(in srgb,var(--income) 18%,transparent);color:var(--text)}
+  .chip.k-purchase{background:color-mix(in srgb,var(--critical) 14%,transparent);color:var(--text)}
+  .chip.k-contribution{background:color-mix(in srgb,var(--s1) 16%,transparent);color:var(--text)}
+  .chip.k-transfer{background:color-mix(in srgb,var(--s7) 16%,transparent);color:var(--text)}
+  .neg{color:var(--critical)} .pos{color:var(--up)}
+  .dim{opacity:.3}
+
+  #loader{max-width:560px;margin:60px auto;text-align:center}
+  .drop{
+    border:1.5px dashed var(--axis);border-radius:16px;padding:44px 24px;background:var(--surface);
+    transition:border-color .15s,background .15s
+  }
+  .drop.over{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 7%,var(--surface))}
+  .drop h2{margin:0 0 8px;font-size:18px}
+  .drop p{color:var(--text2);font-size:13.5px;margin:0 0 18px}
+  .err{color:var(--critical);font-size:13px;margin-top:14px;min-height:18px}
+
+  #tip{
+    zoom:var(--z,1);
+    position:fixed;z-index:50;pointer-events:none;opacity:0;transition:opacity .1s;
+    background:var(--surface);border:1px solid var(--ring);border-radius:9px;
+    box-shadow:0 6px 22px rgba(0,0,0,.16);padding:9px 12px;font-size:12.5px;max-width:280px
+  }
+  #tip .t{font-weight:600;margin-bottom:3px;display:block}
+  #tip .r{display:flex;justify-content:space-between;gap:14px;color:var(--text2)}
+  #tip .r b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+  .filters label{font-size:12px;color:var(--text2);display:flex;gap:6px;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:960px){.grid2{grid-template-columns:1fr}}
+  .grid2 > .card{margin-bottom:0}
+  .grid2{margin-bottom:18px}
+  .foot{color:var(--text2);font-size:12px;text-align:center;margin-top:28px}
+  .rowcount{font-size:12px;color:var(--text2);margin:12px 0 0}
+  .hidden{display:none !important}
+  @media print{
+    body{background:#fff}.tools,.filters,#loader{display:none}.card{break-inside:avoid;border-color:#ddd}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Investment Account Report</h1>
+      <p class="sub" id="subline">Load an account Export CSV to begin.</p>
+    </div>
+    <div class="tools" id="tools">
+      <button id="expHtml" class="hidden" title="Save a self-contained copy of this report">Export HTML</button>
+      <button id="pickBtn" class="hidden">Change CSV…</button>
+      <div class="seg" id="fontSeg" title="Text size">
+        <button id="fsDown" aria-label="Smaller text">A&minus;</button>
+        <button id="fsReset" aria-label="Reset text size to 100%">100%</button>
+        <button id="fsUp" aria-label="Larger text">A+</button>
+      </div>
+      <button id="themeBtn" title="Toggle light / dark">◐ Theme</button>
+    </div>
+  </header>
+
+  <section id="loader">
+    <div class="drop" id="drop">
+      <h2>Drop your Export*.csv here</h2>
+      <p>Expected columns: Run Date, Action, Symbol, Type, Amount.<br>Nothing is uploaded — all parsing happens in this browser tab.</p>
+      <button class="primary" id="chooseBtn">Choose CSV file</button>
+      <input type="file" id="file" accept=".csv,text/csv" class="hidden">
+      <div class="err" id="err"></div>
+    </div>
+  </section>
+
+  <main id="app" class="hidden">
+
+    <div class="banner" id="covBanner"></div>
+
+    <div class="filters" id="filters">
+      <label>Period <select id="fMonth"></select></label>
+      <label>Kind <select id="fKind"></select></label>
+      <label>Detail <select id="fCat"></select></label>
+      <label>Symbol <select id="fSym"></select></label>
+      <input type="search" id="fText" placeholder="Search description…">
+      <button id="fReset">Reset</button>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <section class="card">
+      <h2>Monthly cash flow</h2>
+      <p class="hint">Money arriving in the account rises above the line, money used to buy securities hangs below it, and the dot marks each month's net change in cash. Click a legend entry to hide or show it, which rescales the chart. Hover any bar for detail.</p>
+      <ul class="legend" id="mLegend"></ul>
+      <div class="chart-host" id="mChart"></div>
+      <div class="tbl-host" style="margin-top:22px;max-height:460px;overflow-y:auto"><table id="mtbl"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Cumulative money in and invested</h2>
+      <p class="hint">Running totals over the rows shown, starting from zero. This is cash paid in and cash spent on securities, not the market value of the account.</p>
+      <ul class="legend" id="cLegend"></ul>
+      <div class="chart-host" id="cChart"></div>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Money in by type</h2>
+        <p class="hint" id="dephint"></p>
+        <div class="bars" id="depbars"></div>
+      </section>
+      <section class="card">
+        <h2>Purchases by security</h2>
+        <p class="hint" id="buyhint"></p>
+        <div class="bars" id="buybars"></div>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Income by type</h2>
+        <p class="hint" id="inhint"></p>
+        <div class="bars" id="inbars"></div>
+      </section>
+      <section class="card">
+        <h2>Totals by calendar year</h2>
+        <p class="hint">Grouped by run date. A contribution can count toward a different plan year than the one it was posted in.</p>
+        <div class="tbl-host"><table id="yrtbl"></table></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Securities</h2>
+      <p class="hint">Cash spent on each security and the distributions it paid. Click a column heading to sort.</p>
+      <div class="tbl-host"><table id="sectbl"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>All transactions</h2>
+      <p class="hint">Every row of the Export file that matches the filters. Click a column heading to sort.</p>
+      <div class="tools" style="margin-bottom:14px">
+        <button id="expTx">Export these rows (CSV)</button>
+        <button id="expSum">Export summary (CSV)</button>
+      </div>
+      <div class="tbl-host"><table id="txtbl"></table></div>
+      <p class="rowcount" id="txcount"></p>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+</div>
+
+<div id="tip" role="status" aria-live="polite"></div>
+
+<!--DATA-->
+<script>
+"use strict";
+/* ======================================================================
+   Investment-account Export report: contributions, purchases and income.
+   Pure client side, no dependencies.
+   Columns expected: Run Date, Action, Symbol, Type, Amount (Category 2 and Category 1 are optional)
+   ====================================================================== */
+
+const DEFAULT_CSVS = [
+  "ExportData27122026140921_filtered.csv",
+];
+const SERIES = ["--s1","--s2","--s4","--s5","--s7","--s8","--s3","--s6"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const KIND_LABEL = {contribution:"Contribution", transfer:"Rollover / transfer", purchase:"Purchase", sale:"Sale", income:"Income", other:"Other"};
+
+const usd  = n => (n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd0 = n => (n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{maximumFractionDigits:0});
+const usdS = n => Math.abs(n)<100 ? usd(n) : usd0(n);          /* small amounts keep cents */
+const compact = n => { const a=Math.abs(n), s=n<0?"-":"";
+  if(a>=1000) return s+"$"+(a/1000).toLocaleString("en-US",{maximumFractionDigits:a>=10000?0:1})+"k";
+  return s+"$"+a.toLocaleString("en-US",{maximumFractionDigits:a<10?2:0}); };
+const pct = (n,d) => d? (100*n/d).toFixed(1)+"%" : "0%";
+const monLabel = ym => ym ? MONTHS[+ym.slice(5,7)-1]+" "+ym.slice(0,4) : "—";
+
+/* Pristine copy of this page for "Export HTML" (see credit_card_report_generator.html). */
+const TAG = "scr"+"ipt";
+const TEMPLATE = ("<!doctype html>\n"+document.documentElement.outerHTML)
+  .replace(new RegExp("<"+TAG+' id="(?:csv|init)data"[\\s\\S]*?</'+TAG+">\\s*","gi"), "");
+const EMBEDDED = !!document.getElementById("csvdata");
+
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const el  = id => document.getElementById(id);
+
+/* ---------------------------------------------------------------- CSV ---- */
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/,"");
+  const rows=[]; let row=[], val="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){val+='"';i++;} else q=false; }
+      else val+=c;
+    } else if(c==='"') q=true;
+    else if(c===","){ row.push(val); val=""; }
+    else if(c==="\n"||c==="\r"){
+      if(c==="\r"&&text[i+1]==="\n") i++;
+      row.push(val); val="";
+      if(row.some(f=>f.trim()!=="")) rows.push(row);
+      row=[];
+    } else val+=c;
+  }
+  row.push(val);
+  if(row.some(f=>f.trim()!=="")) rows.push(row);
+  return rows;
+}
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+const col = (head,...names) => {
+  const h = head.map(norm);
+  for(const n of names){ const i=h.indexOf(norm(n)); if(i>=0) return i; }
+  return -1;
+};
+/* MM/DD/YYYY (History export) or YYYY-MM-DD -> YYYY-MM-DD, else "" */
+function isoDate(s){
+  s=String(s||"").trim();
+  let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if(m){ let y=+m[3]; if(y<100) y+=2000;
+    return `${y}-${String(m[1]).padStart(2,"0")}-${String(m[2]).padStart(2,"0")}`; }
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+}
+
+/* ------------------------------------------------------- classification -- */
+/* First match wins. "line" is the series in the monthly chart, "detail" the
+   finer label. Codes in "Transfer / Adjustment" rows: EE CONT = employee
+   contribution, ER CONT = employer contribution, RO CONT = rollover,
+   FND TFR = fund transfer, INC TFR = income transfer.                      */
+const RULES = [
+  [/^(PURCHASE|YOU BOUGHT|REINVEST)/,        "purchase", "Purchases",              "Purchase"],
+  [/^(SALE|SOLD|YOU SOLD|REDEMPTION)/,       "sale",     "Sales",                  "Sale"],
+  [/^(BANK )?INTEREST/,                      "income",   "Income",                 "Bank interest"],
+  [/^(FOREIGN |QUALIFIED )?DIVIDEND/,        "income",   "Income",                 "Dividend"],
+  [/CAPITAL GAIN/,                           "income",   "Income",                 "Capital gain distribution"],
+  [/\bEE CONT\b/,                            "contribution","Employee contributions","Employee contribution"],
+  [/\bER CONT\b/,                            "contribution","Employer contributions","Employer contribution"],
+  [/\bRO CONT\b|ROLLOVER/,                   "transfer", "Rollovers",              "Rollover"],
+  [/\bFND TFR\b/,                            "transfer", "Account transfers",      "Fund transfer"],
+  [/\bINC TFR\b/,                            "transfer", "Account transfers",      "Income transfer"],
+  [/^TRANSFER/,                              "transfer", "Account transfers",      "Other transfer"],
+];
+const LINES = ["Employee contributions","Employer contributions","Rollovers","Account transfers","Income","Sales","Purchases","Other"];
+const LINE_COLOR = {"Employee contributions":"--s1","Employer contributions":"--s5","Rollovers":"--s7",
+  "Account transfers":"--s4","Income":"--income","Sales":"--s3","Purchases":"--s2","Other":"--other"};
+const lineColor = l => `var(${LINE_COLOR[l]||"--other"})`;
+function classify(action){
+  const s=action.toUpperCase();
+  for(const [re,kind,line,detail] of RULES) if(re.test(s)) return {kind,line,detail};
+  return {kind:"other",line:"Other",detail:"Unclassified"};
+}
+/* "Purchase TESLA INC CLIENT ENTERED. ORDERS MAY ..." -> "TESLA INC" */
+const secName = a => a
+  .replace(/^(Purchase|Sale|Sold|Dividend|(Short|Long) Term Capital Gain|Reinvestment)\s+/i,"")
+  .replace(/\s+(CLIENT ENTERED|PRODUCT DESCRIPTION|ACTUAL PRICES|HOLDING\s+[\d.,]+|PAY DATE).*$/i,"").trim();
+
+/* ------------------------------------------------------------- state ----- */
+let TX = [], RAW = "", SRC = "", Z = 1, REPEATS = 0;
+let SEC_NAME = new Map(), SEC_COLOR = new Map();
+const HIDDEN = new Set();
+
+/* ------------------------------------------------------------- build ----- */
+function build(text, srcName){
+  const rows = parseCSV(text);
+  if(!rows.length) throw new Error("The file is empty.");
+  const hi = rows.findIndex(r => col(r,"Run Date","Date")>=0 && col(r,"Amount","Amount ($)")>=0);
+  if(hi<0) throw new Error("Could not find a header row with Run Date and Amount columns.");
+  const head = rows[hi];
+  const iD=col(head,"Run Date","Date"), iA=col(head,"Action","Transaction","Description"),
+        iS=col(head,"Symbol"), iT=col(head,"Type"), iAmt=col(head,"Amount","Amount ($)"),
+        i2=col(head,"Category 2","Category2"), i1=col(head,"Category 1","Category1");
+  if(iA<0) throw new Error("Could not find an Action or Description column.");
+  const get=(r,i)=>i>=0?String(r[i]||"").replace(/\s+/g," ").trim():"";
+
+  const tx = rows.slice(hi+1).map((r,idx)=>{
+    const dateStr = isoDate(r[iD]);
+    const amtTxt = get(r,iAmt).replace(/[$,\s]/g,"").replace(/^\((.*)\)$/,"-$1");
+    if(!dateStr || amtTxt==="" || !isFinite(+amtTxt)) return null;
+    const amount=+amtTxt, action=get(r,iA), c=classify(action);
+    return { i:idx, dateStr, ym:dateStr.slice(0,7), yr:dateStr.slice(0,4), action,
+      symbol:get(r,iS), type:get(r,iT), amount, c1raw:get(r,i1), c2raw:get(r,i2),
+      kind:c.kind, line:c.line, detail:get(r,i2)||c.detail,
+      val: c.kind==="purchase" ? -amount : amount };
+  }).filter(Boolean);
+  if(!tx.length) throw new Error("No dated transaction rows found below the header.");
+
+  TX=tx; RAW=text; SRC=srcName;
+  /* the export lists newest first, so a higher index is the earlier row */
+  TX.sort((a,b)=> a.dateStr<b.dateStr?-1:a.dateStr>b.dateStr?1:b.i-a.i);
+
+  const seen=new Set(); REPEATS=0;
+  for(const t of TX){ const k=[t.dateStr,t.action,t.symbol,t.amount].join("|"); seen.has(k)?REPEATS++:seen.add(k); }
+
+  SEC_NAME=new Map(); SEC_COLOR=new Map();
+  for(const t of TX) if(isSec(t)) SEC_NAME.set(sym(t), secName(t.action));   /* latest name wins */
+  group(TX.filter(t=>t.kind==="purchase"),sym).forEach((g,i)=>SEC_COLOR.set(g.key, SERIES[i]||"--other"));
+
+  el("loader").classList.add("hidden");
+  el("app").classList.remove("hidden");
+  ["pickBtn","expHtml"].forEach(id=>el(id)&&el(id).classList.remove("hidden"));
+  HIDDEN.clear();
+  initFilters();
+  render();
+}
+const isSec = t => t.kind==="purchase" || t.kind==="sale" || (t.kind==="income" && t.detail!=="Bank interest");
+const isDep = t => t.kind==="contribution" || t.kind==="transfer";
+const sym = t => t.symbol || secName(t.action) || "—";
+const secColor = s => `var(${SEC_COLOR.get(s)||"--other"})`;
+const DETAIL_COLOR = {"Employee contribution":"--s1","Employer contribution":"--s5","Rollover":"--s7"};
+const sum = (rows,f) => rows.reduce((a,t)=>a+f(t),0);
+const plural = (n,w) => `${n} ${w}${n===1?"":"s"}`;
+
+/* every calendar month between the first and last row, gaps included */
+function monthSpan(rows){
+  if(!rows.length) return [];
+  const yms=rows.map(t=>t.ym).sort(), out=[]; let [y,m]=yms[0].split("-").map(Number);
+  for(;;){ const k=`${y}-${String(m).padStart(2,"0")}`; out.push(k);
+    if(k>=yms[yms.length-1]) return out; if(++m>12){m=1;y++;} }
+}
+
+/* ------------------------------------------------------------ filters ---- */
+const FILTERS=["fMonth","fKind","fCat","fSym"];
+function initFilters(){
+  const uniq=f=>[...new Set(TX.map(f).filter(Boolean))].sort();
+  const opts=a=>a.map(v=>`<option>${esc(v)}</option>`).join("");
+  el("fMonth").innerHTML='<option value="">All dates</option><optgroup label="Year">'+opts(uniq(t=>t.yr))+
+    '</optgroup><optgroup label="Month">'+uniq(t=>t.ym).reverse().map(m=>`<option value="${m}">${monLabel(m)}</option>`).join("")+'</optgroup>';
+  el("fKind").innerHTML='<option value="">All</option>'+Object.keys(KIND_LABEL).filter(k=>TX.some(t=>t.kind===k))
+    .map(k=>`<option value="${k}">${KIND_LABEL[k]}</option>`).join("");
+  el("fCat").innerHTML='<option value="">All</option>'+opts(uniq(t=>t.detail));
+  el("fSym").innerHTML='<option value="">All</option>'+opts(uniq(t=>t.symbol));
+  FILTERS.forEach(id=>el(id).onchange=render);
+  let th; el("fText").oninput=()=>{clearTimeout(th);th=setTimeout(render,180);};
+  el("fReset").onclick=()=>{FILTERS.concat("fText").forEach(id=>el(id).value="");render();};
+}
+function filtered(){
+  const m=el("fMonth").value, k=el("fKind").value, c=el("fCat").value, s=el("fSym").value,
+        q=el("fText").value.trim().toLowerCase();
+  return TX.filter(t=>
+    (!m||t.dateStr.startsWith(m)) && (!k||t.kind===k) && (!c||t.detail===c) && (!s||t.symbol===s) &&
+    (!q || (t.action+" "+t.symbol+" "+t.detail+" "+t.c1raw).toLowerCase().includes(q)));
+}
+
+/* --------------------------------------------------------- aggregation --- */
+function group(rows, keyFn){
+  const m=new Map();
+  for(const t of rows){
+    const k=keyFn(t);
+    let g=m.get(k);
+    if(!g) m.set(k, g={key:k, net:0, n:0, max:0, first:t.dateStr, last:t.dateStr});
+    g.net+=t.val; g.n++; g.max=Math.max(g.max,t.val);
+    if(t.dateStr<g.first) g.first=t.dateStr;
+    if(t.dateStr>g.last)  g.last=t.dateStr;
+  }
+  return [...m.values()].sort((a,b)=>b.net-a.net);
+}
+
+/* ------------------------------------------------------------- tooltip --- */
+const tip=el("tip");
+function showTip(e, html){
+  tip.innerHTML=html; tip.style.opacity="1";
+  const r=tip.getBoundingClientRect();
+  let x=e.clientX+14, y=e.clientY-r.height-12;
+  if(x+r.width>innerWidth-8) x=e.clientX-r.width-14;
+  if(y<8) y=e.clientY+18;
+  tip.style.left=(x/Z)+"px"; tip.style.top=(y/Z)+"px";
+}
+const hideTip=()=>{tip.style.opacity="0";};
+addEventListener("scroll",hideTip,{passive:true});
+const tipRow = (k,v) => `<div class="r"><span>${k}</span><b>${v}</b></div>`;
+
+/* ------------------------------------------------- expandable bar tree --- */
+/* cfg: {host, rows, key, kid, kidLabel, color, noun, open:Set, all:Set} */
+const KID_CAP = 10;
+function drawTree(cfg){
+  const {host, rows, key, kid, color, open, all} = cfg;
+  const groups = group(rows, key).filter(g=>g.net>0 || g.n);
+  const total = groups.reduce((a,g)=>a+g.net,0);
+  const max = Math.max(...groups.map(g=>g.net), 1);
+  if(!groups.length){ host.innerHTML=`<div class="empty">No ${cfg.noun} in this view.</div>`; return {groups,total}; }
+
+  host.innerHTML = groups.map(g=>{
+    const isOpen = open.has(g.key);
+    return `<div class="bar-row cat" role="button" tabindex="0" aria-expanded="${isOpen}" data-k="${esc(g.key)}">
+        <div class="nm" title="${esc(g.key)}"><span class="tw">▶</span>${esc(g.key)}</div>
+        <div class="tr"><div class="fl" style="width:${Math.max(.6,100*Math.max(0,g.net)/max)}%;background:${color(g.key)}"></div></div>
+        <div class="vl">${usdS(g.net)}<span>${pct(g.net,total)}</span></div>
+      </div>` + (isOpen ? kidsHTML(cfg, g, total) : "");
+  }).join("");
+
+  const byKey = new Map(groups.map(g=>[g.key,g]));
+  host.querySelectorAll(".bar-row.cat").forEach(row=>{
+    const g = byKey.get(row.dataset.k);
+    const kids = group(rows.filter(t=>key(t)===g.key), kid).length;
+    const html=`<span class="t">${esc(g.key)}</span>
+      ${tipRow(cfg.noun==="spending"?"Net spending":"Total", usd(g.net))}
+      ${g.back?tipRow("Charged",usd(g.out))+tipRow("Refunds",usd(g.back)):""}
+      ${tipRow("Transactions",g.n)}
+      ${tipRow("Share",pct(g.net,total))}
+      ${tipRow(cfg.kidLabel+" values",kids)}
+      <div class="r" style="margin-top:4px">${open.has(g.key)?"Click to collapse":"Click to break down"}</div>`;
+    row.addEventListener("mousemove",e=>showTip(e,html));
+    row.addEventListener("mouseleave",hideTip);
+    const toggle=()=>{ open.has(g.key) ? open.delete(g.key) : open.add(g.key); hideTip(); drawTree(cfg); };
+    row.addEventListener("click",toggle);
+    row.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } });
+  });
+  host.querySelectorAll(".bar-row.kid").forEach(row=>{
+    const d=row.dataset;
+    const html=`<span class="t">${esc(d.k)}</span>
+      ${tipRow("Amount",usd(+d.net))}${tipRow("Transactions",d.n)}
+      ${tipRow("Share of "+esc(d.parent),pct(+d.net,+d.p))}${tipRow("Share of all",pct(+d.net,total))}`;
+    row.addEventListener("mousemove",e=>showTip(e,html));
+    row.addEventListener("mouseleave",hideTip);
+  });
+  host.querySelectorAll(".more").forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const k=b.dataset.more; all.has(k) ? all.delete(k) : all.add(k);
+    drawTree(cfg);
+  });
+  return {groups,total};
+}
+function kidsHTML(cfg, parent, total){
+  const kids = group(cfg.rows.filter(t=>cfg.key(t)===parent.key), cfg.kid);
+  const showAll = cfg.all.has(parent.key), hidden = Math.max(0, kids.length-KID_CAP);
+  const shown = (showAll||hidden<=1) ? kids : kids.slice(0,KID_CAP);
+  const max = Math.max(...kids.map(k=>k.net), 1);
+  const colour = cfg.color(parent.key);
+  let html = shown.map(k=>
+    `<div class="bar-row kid" data-k="${esc(k.key)}" data-n="${k.n}" data-net="${k.net}"
+          data-p="${parent.net}" data-parent="${esc(parent.key)}">
+       <div class="nm" title="${esc(k.key)}">${esc(k.key)}</div>
+       <div class="tr"><div class="fl" style="width:${Math.max(.6,100*Math.max(0,k.net)/max)}%;background:${colour}"></div></div>
+       <div class="vl">${usdS(k.net)}<span>${pct(k.net,parent.net)}</span></div>
+     </div>`).join("");
+  if(hidden>1){
+    const rest = kids.slice(KID_CAP).reduce((a,g)=>a+g.net,0);
+    html += showAll
+      ? `<button class="more" data-more="${esc(parent.key)}">Show fewer</button>`
+      : `<button class="more" data-more="${esc(parent.key)}">Show ${hidden} more · ${usdS(rest)}</button>`;
+  }
+  return `<div class="kids">${html}</div>`;
+}
+const DEP_OPEN=new Set(), DEP_ALL=new Set(), BUY_OPEN=new Set(), BUY_ALL=new Set(), IN_OPEN=new Set(), IN_ALL=new Set();
+
+/* -------------------------------------------------------- sortable table - */
+function sortableTable(table, cols, rows, footRow){
+  const st = table._sort || (table._sort={key:cols.find(c=>c.sort!==false&&c.num)?.k||cols[0].k, dir:-1});
+  const cur = cols.find(c=>c.k===st.key) || cols[0];
+  const data = (typeof rows==="function" ? rows() : rows).slice().sort((a,b)=>{
+    const x=cur.val?cur.val(a):a[cur.k], y=cur.val?cur.val(b):b[cur.k];
+    if(typeof x==="number"&&typeof y==="number") return (x-y)*st.dir;
+    return String(x).localeCompare(String(y))*st.dir;
+  });
+  table.innerHTML =
+    "<thead><tr>"+cols.map(c=>
+      `<th class="${c.sort===false?"no-sort":""}" data-k="${c.k}">${esc(c.h)}${c.sort===false?"":
+        `<span class="ar">${st.key===c.k?(st.dir<0?"▼":"▲"):"⇅"}</span>`}</th>`).join("")+"</tr></thead>"+
+    "<tbody>"+(data.length?data.map(r=>"<tr>"+cols.map(c=>
+      `<td class="${c.cls||""} ${c.num?"num":""}">${c.cell(r)}</td>`).join("")+"</tr>").join("")
+      :`<tr><td colspan="${cols.length}" class="empty">Nothing in this view.</td></tr>`)+"</tbody>"+
+    (footRow&&data.length?`<tfoot><tr>${footRow}</tr></tfoot>`:"");
+  table.querySelectorAll("th:not(.no-sort)").forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k;
+    if(st.key===k) st.dir*=-1; else { st.key=k; st.dir=-1; }
+    sortableTable(table,cols,rows,footRow);
+  });
+}
+
+/* ---------------------------------------------- monthly cash-flow chart --- */
+function niceStep(rough){
+  if(rough<=0) return 1;
+  const mag=Math.pow(10,Math.floor(Math.log10(rough)));
+  return mag*([1,2,2.5,5,10].find(m=>rough<=m*mag)||10);
+}
+const xLabel = (m,first) => MONTHS[+m.slice(5,7)-1]+(first||m.endsWith("-01")?" ’"+m.slice(2,4):"");
+const everyNth = band => Math.max(1,Math.ceil(46/band));
+const amt = (v,cls) => Math.abs(v)>=.005 ? `<span class="${cls||""}">${usd(v)}</span>` : `<span class="dim">—</span>`;
+
+function flowChart(host, legendHost, rows){
+  const months=monthSpan(rows);
+  const lines=LINES.filter(l=>rows.some(t=>t.line===l));
+  const cell=new Map(months.map(m=>[m,new Map()]));
+  for(const t of rows){ const c=cell.get(t.ym); c.set(t.line,(c.get(t.line)||0)+t.amount); }
+
+  legendHost.innerHTML = lines.map(l=>
+    `<li role="button" tabindex="0" aria-pressed="${!HIDDEN.has(l)}" data-l="${esc(l)}" style="cursor:pointer;${HIDDEN.has(l)?"opacity:.4;text-decoration:line-through":""}"><i style="background:${lineColor(l)}"></i>${esc(l)}</li>`).join("")+
+    `<li><i class="dot" style="background:var(--text)"></i>Net change in cash</li>`;
+  legendHost.querySelectorAll("li[data-l]").forEach(li=>{
+    const toggle=()=>{ const l=li.dataset.l; HIDDEN.has(l)?HIDDEN.delete(l):HIDDEN.add(l); flowChart(host,legendHost,rows);
+      [...legendHost.querySelectorAll("li[data-l]")].find(x=>x.dataset.l===l)?.focus(); };
+    li.onclick=toggle; li.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();} };
+  });
+  if(!months.length){ host.innerHTML='<div class="empty">Nothing in this view.</div>'; el("mtbl").innerHTML=""; return; }
+
+  const shown=lines.filter(l=>!HIDDEN.has(l));
+  const val=(m,l)=>cell.get(m).get(l)||0;
+  const ups=months.map(m=>shown.reduce((a,l)=>a+Math.max(0,val(m,l)),0));
+  const dns=months.map(m=>shown.reduce((a,l)=>a+Math.max(0,-val(m,l)),0));
+  const net=months.map((m,i)=>ups[i]-dns[i]);
+
+  const W=Math.max(host.clientWidth||720,320), H=360, M={t:22,r:8,b:30,l:56};
+  const pw=W-M.l-M.r, ph=H-M.t-M.b;
+  const top=Math.max(...ups), bot=Math.max(...dns), step=niceStep(Math.max(top,bot,1)/4);
+  const up=Math.max(top?1:0,Math.ceil(top/step)), dn=Math.max(bot?1:0,Math.ceil(bot/step));
+  const span=Math.max(1,up+dn)*step, y=v=>M.t+((up*step-v)/span)*ph;
+  const band=pw/months.length, bw=Math.min(46,band*.62), nth=everyNth(band);
+
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly money in, purchases and net change in cash">`;
+  for(let i=-dn;i<=up;i++){ const yy=y(i*step);
+    svg+=`<line x1="${M.l}" x2="${W-M.r}" y1="${yy}" y2="${yy}" stroke="var(${i?"--grid":"--axis"})"/>
+          <text x="${M.l-9}" y="${yy+4}" text-anchor="end">${compact(i*step)}</text>`; }
+  const pts=[];
+  months.forEach((m,mi)=>{
+    const cx=M.l+band*mi+band/2, x=cx-bw/2;
+    let a=0,b=0;
+    for(const l of shown){
+      const v=val(m,l); if(!v) continue;
+      const y0=v>0?y(a+v):y(-b), h=Math.max(1,Math.abs(v)/span*ph-1);
+      if(v>0) a+=v; else b-=v;
+      svg+=`<rect class="seg-rect" x="${x}" y="${y0+(v>0?0:1)}" width="${bw}" height="${h}" rx="1.5" fill="${lineColor(l)}" data-i="${mi}" data-l="${esc(l)}"/>`;
+    }
+    if(band>=36){
+      if(a) svg+=`<text class="val" x="${cx}" y="${y(a)-6}" text-anchor="middle">${compact(Math.round(a))}</text>`;
+      if(b) svg+=`<text class="val" x="${cx}" y="${y(-b)+14}" text-anchor="middle">${compact(-Math.round(b))}</text>`;
+    }
+    if(mi%nth===0) svg+=`<text x="${cx}" y="${H-M.b+22}" text-anchor="middle">${xLabel(m,mi===0||nth>1)}</text>`;
+    pts.push([cx,y(net[mi]),mi]);
+  });
+  if(pts.length>1) svg+=`<polyline points="${pts.map(p=>p[0]+","+p[1]).join(" ")}" fill="none" stroke="var(--text2)" stroke-width="1.2" stroke-dasharray="3 3" pointer-events="none"/>`;
+  pts.forEach(([cx,cy,mi])=>{ svg+=`<circle class="netdot" cx="${cx}" cy="${cy}" r="3.8" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5" data-i="${mi}"/>`; });
+  host.innerHTML=svg+"</svg>";
+
+  host.querySelectorAll(".seg-rect").forEach(p=>{
+    const mi=+p.dataset.i, l=p.dataset.l, m=months[mi];
+    p.addEventListener("mousemove",e=>{
+      host.classList.add("dim"); p.classList.add("hot");
+      const sub=group(rows.filter(t=>t.ym===m&&t.line===l), l==="Purchases"||l==="Sales"?sym:t=>t.detail+(isSec(t)?" · "+sym(t):""));
+      showTip(e,`<span class="t">${monLabel(m)} · ${esc(l)}</span>`+sub.map(g=>tipRow(esc(g.key),usd(g.net))).join("")+
+        (sub.length>1?tipRow("Total",usd(Math.abs(val(m,l)))):""));
+    });
+    p.addEventListener("mouseleave",()=>{host.classList.remove("dim");p.classList.remove("hot");hideTip();});
+  });
+  host.querySelectorAll(".netdot").forEach(c=>{ const mi=+c.dataset.i;
+    c.addEventListener("mousemove",e=>showTip(e,`<span class="t">${monLabel(months[mi])} · Net</span>`+
+      shown.filter(l=>val(months[mi],l)).map(l=>tipRow(esc(l),usd(val(months[mi],l)))).join("")+tipRow("Net change in cash",usd(net[mi]))));
+    c.addEventListener("mouseleave",hideTip);
+  });
+
+  /* table of the same numbers; hidden series stay in it. Newest month first. */
+  const tot=m=>lines.reduce((a,l)=>a+val(m,l),0);
+  let h=`<thead><tr><th class="no-sort">Month</th>${lines.map(l=>`<th class="no-sort">${esc(l)}</th>`).join("")}<th class="no-sort">Net change</th></tr></thead><tbody>`;
+  for(const m of months.slice().reverse())
+    h+=`<tr><td>${monLabel(m)}</td>${lines.map(l=>`<td class="num">${amt(val(m,l))}</td>`).join("")}<td class="num"><b>${amt(tot(m),tot(m)<0?"neg":"pos")}</b></td></tr>`;
+  const all=sum(rows,t=>t.amount);
+  h+=`</tbody><tfoot><tr><td>Total</td>${lines.map(l=>`<td class="num">${amt(sum(rows.filter(t=>t.line===l),t=>t.amount))}</td>`).join("")}<td class="num">${amt(all,all<0?"neg":"pos")}</td></tr></tfoot>`;
+  el("mtbl").innerHTML=h;
+}
+
+/* --------------------------------------------------- cumulative chart ---- */
+function cumChart(host, legendHost, rows){
+  const months=monthSpan(rows);
+  const S=[["Money in","--s1",t=>isDep(t)?t.amount:0],
+           ["Net invested","--s2",t=>t.kind==="purchase"||t.kind==="sale"?-t.amount:0],
+           ["Income","--income",t=>t.kind==="income"?t.amount:0]];
+  legendHost.innerHTML=S.map(([n,c])=>`<li><i style="background:var(${c})"></i>${n}</li>`).join("");
+  if(!months.length){ host.innerHTML='<div class="empty">Nothing in this view.</div>'; return; }
+  const cum=S.map(([,,f])=>{ let a=0; return months.map(m=>a+=sum(rows.filter(t=>t.ym===m),f)); });
+  const W=Math.max(host.clientWidth||720,320), H=280, M={t:16,r:14,b:30,l:56};
+  const hi=Math.max(1,...cum.flat()), lo=Math.min(0,...cum.flat()), step=niceStep((hi-lo)/4);
+  const a=Math.floor(lo/step), b=Math.ceil(hi/step), ph=H-M.t-M.b, band=(W-M.l-M.r)/months.length;
+  const y=v=>M.t+(b*step-v)/((b-a)*step)*ph, x=i=>M.l+band*i+band/2, nth=everyNth(band);
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative money in, net invested and income by month">`;
+  for(let i=a;i<=b;i++) svg+=`<line x1="${M.l}" x2="${W-M.r}" y1="${y(i*step)}" y2="${y(i*step)}" stroke="var(${i?"--grid":"--axis"})"/>
+    <text x="${M.l-9}" y="${y(i*step)+4}" text-anchor="end">${compact(i*step)}</text>`;
+  months.forEach((m,i)=>{ if(i%nth===0) svg+=`<text x="${x(i)}" y="${H-M.b+22}" text-anchor="middle">${xLabel(m,i===0||nth>1)}</text>`; });
+  S.forEach(([,c],k)=>{ svg+=`<polyline points="${cum[k].map((v,i)=>x(i)+","+y(v)).join(" ")}" fill="none" stroke="var(${c})" stroke-width="2.2" stroke-linejoin="round"/>`;
+    if(months.length===1) svg+=`<circle cx="${x(0)}" cy="${y(cum[k][0])}" r="4" fill="var(${c})"/>`; });
+  svg+=`<line id="cCur" y1="${M.t}" y2="${H-M.b}" stroke="var(--axis)" visibility="hidden"/>`;
+  months.forEach((m,i)=>{ svg+=`<rect class="hit" x="${M.l+band*i}" y="${M.t}" width="${band}" height="${ph}" fill="transparent" data-i="${i}"/>`; });
+  host.innerHTML=svg+"</svg>";
+  const cur=host.querySelector("#cCur");
+  host.querySelectorAll(".hit").forEach(r=>{ const i=+r.dataset.i;
+    r.addEventListener("mousemove",e=>{ cur.setAttribute("x1",x(i)); cur.setAttribute("x2",x(i)); cur.setAttribute("visibility","visible");
+      showTip(e,`<span class="t">Through ${monLabel(months[i])}</span>`+S.map(([n],k)=>tipRow(n,usd(cum[k][i]))).join("")); });
+    r.addEventListener("mouseleave",()=>{cur.setAttribute("visibility","hidden");hideTip();});
+  });
+}
+
+/* -------------------------------------------------------------- render --- */
+function securities(rows){
+  const m=new Map();
+  for(const t of rows) if(isSec(t)){
+    const k=sym(t); let s=m.get(k);
+    if(!s) m.set(k,s={key:k,name:SEC_NAME.get(k)||"",buys:0,bought:0,max:0,sold:0,dist:0,first:"",last:""});
+    if(t.kind==="purchase"){ s.buys++; s.bought+=t.val; s.max=Math.max(s.max,t.val); s.first=s.first||t.dateStr; s.last=t.dateStr; }
+    else if(t.kind==="sale") s.sold+=t.amount;
+    else s.dist+=t.amount;
+  }
+  return [...m.values()];
+}
+function render(){
+  const rows=filtered(), of=k=>rows.filter(t=>t.kind===k);
+  const dep=rows.filter(isDep), con=of("contribution"), tr=of("transfer"), buy=of("purchase"), sale=of("sale"), inc=of("income"), oth=of("other");
+  const A=r=>sum(r,t=>t.amount), V=r=>sum(r,t=>t.val);
+  const ee=A(con.filter(t=>t.line==="Employee contributions")), er=A(con)-ee;
+  const interest=A(inc.filter(t=>t.detail==="Bank interest"));
+  const gBuy=group(buy,sym), top=gBuy[0], bought=V(buy), net=A(rows);
+
+  el("subline").textContent=`${SRC} · ${TX.length} transactions · ${TX[0].dateStr} → ${TX[TX.length-1].dateStr}`;
+  const have=TX.filter(t=>t.c1raw||t.c2raw).length, unk=TX.filter(t=>t.kind==="other").length;
+  el("covBanner").innerHTML=`<span class="ico">ⓘ</span><div>${have?`The CSV gives a category to <b>${have} of ${TX.length}</b> rows; the rest are`:
+      `The CSV gives no categories, so rows are`} classified from the description, for example
+      <b>EE CONT</b> as employee contribution, <b>ER CONT</b> as employer contribution and <b>RO CONT</b> as rollover.
+      ${unk?`<b>${plural(unk,"row")}</b> matched no rule and ${unk===1?"is":"are"} shown as Other. `:""}${
+      REPEATS?`<b>${plural(REPEATS,"row")}</b> exactly repeat${REPEATS===1?"s":""} another row (same date, description and amount). All are counted.`:""}</div>`;
+
+  const kpi=(lab,val,note,cls)=>`<div class="kpi"><div class="lab">${lab}</div><div class="val ${cls||""}">${val}</div><div class="note">${note}</div></div>`;
+  el("kpis").innerHTML=
+    kpi("Contributions",usdS(A(con)),`employee ${usd0(ee)} · employer ${usd0(er)}`)+
+    kpi("Rollovers &amp; transfers",usdS(A(tr)),plural(tr.length,"row"))+
+    kpi("Securities bought",usdS(bought),plural(buy.length,"purchase"))+
+    (TX.some(t=>t.kind==="sale")?kpi("Securities sold",usdS(A(sale)),plural(sale.length,"sale")):"")+
+    kpi("Income",usdS(A(inc)),`interest ${usd(interest)} · distributions ${usd(A(inc)-interest)}`,"pos")+
+    (TX.some(t=>t.kind==="other")?kpi("Other",usdS(A(oth)),plural(oth.length,"row")):"")+
+    kpi("Net change in cash",usdS(net),"sum of all rows shown",net<0?"neg":"pos")+
+    kpi("Most purchased",top?esc(top.key):"—",top?`${usdS(top.net)} · ${pct(top.net,bought)} of purchases`:"","sm");
+
+  flowChart(el("mChart"),el("mLegend"),rows);
+  cumChart(el("cChart"),el("cLegend"),rows);
+
+  const byDetail=t=>t.detail;
+  el("dephint").innerHTML=`${usdS(A(dep))} total · <b>click</b> to break down by year`;
+  drawTree({host:el("depbars"),rows:dep,key:byDetail,kid:t=>t.yr,kidLabel:"Year",color:k=>`var(${DETAIL_COLOR[k]||"--s4"})`,noun:"money in",open:DEP_OPEN,all:DEP_ALL});
+  el("buyhint").innerHTML=`${gBuy.length} securit${gBuy.length===1?"y":"ies"} · ${usdS(bought)} total · <b>click</b> to break down by month`;
+  drawTree({host:el("buybars"),rows:buy,key:sym,kid:t=>monLabel(t.ym),kidLabel:"Month",color:secColor,noun:"purchases",open:BUY_OPEN,all:BUY_ALL});
+  el("inhint").innerHTML=`${usdS(A(inc))} total · <b>click</b> to break down by source`;
+  drawTree({host:el("inbars"),rows:inc,key:byDetail,kid:t=>isSec(t)?sym(t):t.yr,kidLabel:"Source",color:()=>"var(--income)",noun:"income",open:IN_OPEN,all:IN_ALL});
+
+  const yrs=[...new Set(rows.map(t=>t.yr))].map(yr=>{ const r=rows.filter(t=>t.yr===yr), L=l=>A(r.filter(t=>t.line===l));
+    return {yr,ee:L("Employee contributions"),er:L("Employer contributions"),tr:A(r.filter(t=>t.kind==="transfer")),buy:V(r.filter(t=>t.kind==="purchase")),inc:L("Income")}; });
+  if(!el("yrtbl")._sort) el("yrtbl")._sort={key:"yr",dir:-1};
+  const yc=[["Employee","ee"],["Employer","er"],["Rollover / transfer","tr"],["Bought","buy"],["Income","inc"]];
+  sortableTable(el("yrtbl"),[{h:"Year",k:"yr",cell:r=>r.yr},...yc.map(([h,k])=>({h,k,num:true,cell:r=>amt(r[k])}))],
+    yrs,`<td>Total</td>${yc.map(([,k])=>`<td class="num">${amt(sum(yrs,r=>r[k]))}</td>`).join("")}`);
+
+  const secs=securities(rows), anySale=TX.some(t=>t.kind==="sale");
+  if(!el("sectbl")._sort) el("sectbl")._sort={key:"bought",dir:-1};
+  sortableTable(el("sectbl"),[
+    {h:"Symbol",k:"key",cell:s=>`<span class="sw" style="background:${secColor(s.key)}"></span><b>${esc(s.key)}</b>`},
+    {h:"Name",k:"name",cls:"desc",cell:s=>esc(s.name)},
+    {h:"Bought",k:"bought",num:true,cell:s=>`<b>${amt(s.bought)}</b>`},
+    {h:"% of purchases",k:"p",num:true,val:s=>s.bought,cell:s=>pct(s.bought,bought)},
+    {h:"Buys",k:"buys",num:true,cell:s=>s.buys},
+    {h:"Avg buy",k:"avg",num:true,val:s=>s.buys?s.bought/s.buys:0,cell:s=>amt(s.buys?s.bought/s.buys:0)},
+    {h:"Largest",k:"max",num:true,cell:s=>amt(s.max)},
+    {h:"First buy",k:"first",cell:s=>s.first||"—"},
+    {h:"Last buy",k:"last",cell:s=>s.last||"—"},
+    ...(anySale?[{h:"Sold",k:"sold",num:true,cell:s=>amt(s.sold)}]:[]),
+    {h:"Distributions",k:"dist",num:true,cell:s=>amt(s.dist,"pos")},
+  ],secs,`<td>Total</td><td></td><td class="num">${usd(bought)}</td><td class="num">${pct(bought,bought)}</td><td class="num">${buy.length}</td>
+    <td class="num">${amt(buy.length?bought/buy.length:0)}</td><td class="num">${amt(Math.max(0,...buy.map(t=>t.val)))}</td><td></td><td></td>
+    ${anySale?`<td class="num">${amt(A(sale))}</td>`:""}<td class="num">${amt(sum(secs,s=>s.dist))}</td>`);
+
+  if(!el("txtbl")._sort) el("txtbl")._sort={key:"date",dir:-1};
+  sortableTable(el("txtbl"),[
+    {h:"Date",k:"date",val:t=>t.dateStr+String(1e6-t.i).padStart(7,"0"),cell:t=>t.dateStr},
+    {h:"Description",k:"action",cls:"desc",cell:t=>esc(t.action.replace(/\s+(CLIENT ENTERED|ACTUAL PRICES, REMUNERATION).*$/i,""))},
+    {h:"Kind",k:"kind",cell:t=>`<span class="chip k-${t.kind}">${KIND_LABEL[t.kind]}</span>`},
+    {h:"Detail",k:"detail",cell:t=>`<span class="sw" style="background:${lineColor(t.line)}"></span>${esc(t.detail)}`},
+    {h:"Symbol",k:"symbol",cell:t=>t.symbol?`<span class="chip">${esc(t.symbol)}</span>`:"<span class='dim'>—</span>"},
+    {h:"Amount",k:"amount",num:true,cell:t=>`<span class="${t.amount<0?"neg":"pos"}">${usd(t.amount)}</span>`},
+  ],rows);
+  el("txcount").textContent=`${rows.length} of ${TX.length} rows shown · ${usd(net)} net change in cash over these rows`;
+  el("foot").textContent=`${EMBEDDED?"Self-contained export · data embedded in this file · ":""}Generated ${new Date().toLocaleString()} · amounts are cash movements from the file; market values and any opening balance are not in it.`;
+}
+
+/* ---------------------------------------------------------------- export - */
+function download(name, text, mime){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:(mime||"text/csv")+";charset=utf-8"}));
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+el("expTx").onclick=()=>download("investment_transactions_filtered.csv",
+  ["Run Date,Action,Symbol,Type,Amount,Kind,Detail,Category 2,Category 1"].concat(filtered().map(t=>
+    [q(t.dateStr),q(t.action),q(t.symbol),q(t.type),t.amount,q(KIND_LABEL[t.kind]),q(t.detail),q(t.c2raw),q(t.c1raw)].join(","))).join("\n"));
+el("expSum").onclick=()=>{
+  const rows=filtered(), out=["Section,Item,Amount,Transactions"];
+  const add=(sec,r,key)=>group(r,key).forEach(g=>out.push([q(sec),q(g.key),g.net.toFixed(2),g.n].join(",")));
+  add("Money in",rows.filter(isDep),t=>t.detail);
+  add("Purchases",rows.filter(t=>t.kind==="purchase"),sym);
+  add("Sales",rows.filter(t=>t.kind==="sale"),sym);
+  add("Income",rows.filter(t=>t.kind==="income"),t=>t.detail+(isSec(t)?" · "+sym(t):""));
+  add("Other",rows.filter(t=>t.kind==="other"),t=>t.detail);
+  download("investment_summary.csv",out.join("\n"));
+};
+const jenc = v => JSON.stringify(v).replace(/</g,"\\u003c");
+/* The exported document as a string. */
+function exportDoc(){
+  if(!TX.length) return null;
+  const init = {
+    src: SRC, theme: document.documentElement.getAttribute("data-theme") || "", z: Z,
+    f: { month:el("fMonth").value, kind:el("fKind").value, cat:el("fCat").value, sym:el("fSym").value, q:el("fText").value }
+  };
+  const payload =
+    `<${TAG} id="csvdata" type="application/json">${jenc(RAW)}</${TAG}>\n`+
+    `<${TAG} id="initdata" type="application/json">${jenc(init)}</${TAG}>\n`;
+  return TEMPLATE.replace("<!--DATA-->", ()=>payload);
+}
+function exportHTML(){
+  const doc = exportDoc(); if(!doc) return;
+  const base = (SRC||"report").replace(/\.csv$/i,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+  download(`${base||"investment-account"}-report-${new Date().toISOString().slice(0,10)}.html`, doc, "text/html");
+}
+if(el("expHtml")) el("expHtml").onclick=exportHTML;
+
+/* ------------------------------------------------------------- controls -- */
+el("themeBtn").onclick=()=>{
+  const dark = document.documentElement.getAttribute("data-theme")==="dark";
+  document.documentElement.setAttribute("data-theme", dark?"light":"dark");
+  remember("theme", dark?"light":"dark");
+  if(TX.length) render();
+};
+const FS_STEPS=[0.8,0.9,1,1.1,1.25,1.4,1.6,1.8];
+function setFont(z, save){
+  Z = FS_STEPS.includes(z) ? z : 1;
+  document.documentElement.style.setProperty("--z", Z);
+  el("fsReset").textContent = Math.round(Z*100)+"%";
+  el("fsDown").disabled = Z<=FS_STEPS[0];
+  el("fsUp").disabled   = Z>=FS_STEPS[FS_STEPS.length-1];
+  if(save) remember("font", String(Z));
+  if(TX.length) render();
+}
+const stepFont = d => setFont(FS_STEPS[Math.min(FS_STEPS.length-1, Math.max(0, FS_STEPS.indexOf(Z)+d))], true);
+el("fsUp").onclick   = ()=>stepFont(+1);
+el("fsDown").onclick = ()=>stepFont(-1);
+el("fsReset").onclick= ()=>setFont(1,true);
+
+function remember(k,v){ try{ localStorage.setItem("iar."+k,v); }catch(e){} }
+function recall(k){ try{ return localStorage.getItem("iar."+k); }catch(e){ return null; } }
+(function restore(){
+  const t=recall("theme"); if(t==="dark"||t==="light") document.documentElement.setAttribute("data-theme",t);
+  setFont(parseFloat(recall("font"))||1, false);
+})();
+let rt; addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(TX.length)render();},200);});
+
+/* ------------------------------------------------------------- loading --- */
+function load(file){
+  const r=new FileReader();
+  r.onload=()=>{ try{ build(r.result,file.name); el("err").textContent=""; }
+                 catch(e){ el("err").textContent=e.message; } };
+  r.onerror=()=>{ el("err").textContent="Could not read that file."; };
+  r.readAsText(file);
+}
+el("file").onchange=e=>{ if(e.target.files[0]) load(e.target.files[0]); };
+el("chooseBtn").onclick=()=>el("file").click();
+if(el("pickBtn")) el("pickBtn").onclick=()=>{ el("file").value=""; el("file").click(); };
+const drop=el("drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) load(f); });
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",e=>e.preventDefault());
+
+/* An exported copy carries its own data; otherwise try the Export file sitting
+   next to this page (works over http://; file:// is blocked by the browser). */
+if(EMBEDDED){
+  ["expHtml","pickBtn"].forEach(id=>{ const b=el(id); if(b) b.remove(); });
+  try{
+    const init=JSON.parse(el("initdata").textContent)||{};
+    if(init.theme) document.documentElement.setAttribute("data-theme",init.theme);
+    if(init.z) setFont(init.z,false);
+    build(JSON.parse(el("csvdata").textContent), init.src||"embedded export");
+    const f=init.f||{};
+    el("fMonth").value=f.month||""; el("fKind").value=f.kind||"";
+    el("fCat").value=f.cat||""; el("fSym").value=f.sym||""; el("fText").value=f.q||"";
+    if(f.month||f.kind||f.cat||f.sym||f.q) render();
+  }catch(e){ el("err").textContent="This exported copy could not be read: "+e.message; }
+} else {
+  (async()=>{
+    for(const name of DEFAULT_CSVS){
+      try{
+        const r=await fetch(encodeURIComponent(name));
+        if(r.ok){ build(await r.text(), name); return; }
+      }catch(e){}
+    }
+  })();
+}
+</script>
+</body>
+</html>
