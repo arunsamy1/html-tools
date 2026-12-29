@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Details</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: sans-serif;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 16px 16px 16px 44px;   /* left space holds the box numbers */
+    background: #f4f4f4;
+  }
+  .box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #fff;
+    padding: 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  div.box {
+    position: relative;
+    counter-increment: set;
+  }
+  div.box::before {
+    content: counter(set);
+    position: absolute;
+    right: 100%;
+    top: 28px;
+    margin-right: 10px;
+    font-weight: bold;
+    color: #555;
+  }
+  .row {
+    display: flex;
+    gap: 10px;
+  }
+  input, textarea {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 1em;
+    padding: 10px;
+    min-height: 44px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+  }
+  .label {
+    font-weight: bold;
+  }
+  textarea {
+    font-family: inherit;
+    line-height: 1.5;
+    resize: vertical;
+    field-sizing: content;   /* grows with the text where supported */
+    width: 100%;
+    min-height: 116px;
+    max-height: 70vh;
+  }
+  input:read-only, textarea:read-only {
+    background: #fafafa;
+  }
+  /* Hidden details: always the same row of dots, so not even the length of the text shows */
+  .text.masked {
+    height: 44px !important;
+    min-height: 0;
+    overflow: hidden;
+    resize: none;
+    field-sizing: fixed;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .text.masked:not(:placeholder-shown) {
+    color: transparent;
+    background: #fafafa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='102' height='12'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='16' cy='6' r='3'/%3E%3Ccircle cx='26' cy='6' r='3'/%3E%3Ccircle cx='36' cy='6' r='3'/%3E%3Ccircle cx='46' cy='6' r='3'/%3E%3Ccircle cx='56' cy='6' r='3'/%3E%3Ccircle cx='66' cy='6' r='3'/%3E%3Ccircle cx='76' cy='6' r='3'/%3E%3Ccircle cx='86' cy='6' r='3'/%3E%3Ccircle cx='96' cy='6' r='3'/%3E%3C/svg%3E") 8px center no-repeat;
+  }
+  .text.masked::selection {
+    color: transparent;
+    background: transparent;
+  }
+  button {
+    padding: 10px 12px;
+    min-height: 44px;
+    font-size: 1em;
+    cursor: pointer;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #f0f0f0;
+  }
+  .row button {
+    flex: 0 0 76px;
+  }
+  .row.actions button {
+    flex: 1 1 0;
+  }
+  #lockScreen, #changeForm, #importForm, #lockBar {
+    grid-column: 1 / -1;
+  }
+  #lockScreen, #changeForm, #importForm {
+    width: 100%;
+    max-width: 420px;
+    margin: 10vh auto 0;
+  }
+  #lockScreen p, #changeForm p, #importForm p {
+    margin: 0;
+    line-height: 1.4;
+  }
+  #lockMsg, #changeMsg, #importMsg {
+    color: #b00020;
+  }
+  #idleWarning {
+    position: fixed;
+    z-index: 1;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    text-align: center;
+    background: #333;
+    color: #fff;
+    border-radius: 8px;
+  }
+  #addBar button {
+    width: 100%;
+  }
+  #fileRow {
+    align-items: center;
+  }
+  #fileRow span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #openBtn {
+    flex: 0 0 auto;
+    padding: 10px 12px;
+  }
+  #openName {
+    flex: 1 1 100%;
+    margin: 0;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+  }
+  .deleteBtn {
+    color: #b00020;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  #lockBar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  body.changing div.box, body.changing #lockBar, body.changing #lockScreen, body.changing #addBar {
+    display: none;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  /* Phones */
+  @media (max-width: 480px) {
+    body {
+      gap: 12px;
+      padding: 12px 10px 24px 32px;
+    }
+    .box {
+      padding: 12px;
+    }
+    .row {
+      gap: 8px;
+    }
+    .row button {
+      flex-basis: 60px;
+      padding: 10px 4px;
+    }
+    div.box::before {
+      top: 24px;
+      margin-right: 6px;
+    }
+    /* These have no number beside them, so they use the full width */
+    #lockScreen, #changeForm, #importForm, #lockBar, #addBar {
+      width: auto;
+      max-width: none;
+      margin-left: -22px;
+      margin-right: 0;
+    }
+    #lockScreen, #changeForm, #importForm {
+      margin-top: 3vh;
+    }
+    #lockBar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    #openName {
+      grid-column: 1 / -1;
+    }
+    #changeBtn {
+      grid-column: 1 / -1;
+      order: 1;
+    }
+  }
+</style>
+</head>
+<body>
+<form id="lockScreen" class="box" hidden>
+  <div id="fileRow" class="row" hidden>
+    <span id="fileName"></span>
+    <button id="openBtn" type="button" onclick="openFile()">Open file</button>
+  </div>
+  <p id="lockInfo"></p>
+  <input id="master" type="password" placeholder="Master password" aria-label="Master password" autocomplete="off">
+  <input id="master2" type="password" placeholder="Repeat master password" aria-label="Repeat master password" autocomplete="off" hidden>
+  <button id="unlockBtn" type="submit">Unlock</button>
+  <button id="newBtn" type="button" onclick="showLockScreen(true)">Create new</button>
+  <button id="lockImportBtn" type="button" onclick="openImport()">Import backup</button>
+  <button id="browserBtn" type="button" onclick="useBrowserStore()" hidden>Use the entries saved in this browser</button>
+  <button id="clearBtn" class="deleteBtn" type="button" onclick="clearBrowserData()" hidden>Clear browser data</button>
+  <button id="backBtn" type="button" onclick="showLockScreen()" hidden>Back</button>
+  <p id="lockMsg" role="alert"></p>
+</form>
+<div id="lockBar" hidden>
+  <p id="openName"></p>
+  <button id="toFileBtn" onclick="moveToFile()">Save to a file</button>
+  <button id="exportBtn" onclick="exportBackup()">Export backup</button>
+  <button id="importBtn" onclick="openImport()">Import backup</button>
+  <button id="changeBtn" onclick="openChange()">Change master password</button>
+  <button id="lockBtn" onclick="location.reload()">Lock</button>
+</div>
+<form id="changeForm" class="box" hidden>
+  <p>Change the master password (at least 10 characters). If you forget it, your saved data cannot be recovered.</p>
+  <input id="current" type="password" placeholder="Current master password" aria-label="Current master password" autocomplete="off">
+  <input id="new1" type="password" placeholder="New master password" aria-label="New master password" autocomplete="off">
+  <input id="new2" type="password" placeholder="Repeat new master password" aria-label="Repeat new master password" autocomplete="off">
+  <div class="row actions">
+    <button id="cancelBtn" type="button" onclick="closeChange()">Cancel</button>
+    <button id="changeSaveBtn" type="submit">Change</button>
+  </div>
+  <p id="changeMsg" role="alert"></p>
+</form>
+<form id="importForm" class="box" hidden>
+  <p>Import a backup. It replaces everything saved in this browser, and the backup's master password becomes the one you use here.</p>
+  <input id="importFile" type="file" accept=".json,application/json" aria-label="Backup file">
+  <input id="importPwd" type="password" placeholder="Master password of the backup" aria-label="Master password of the backup" autocomplete="off">
+  <div class="row actions">
+    <button id="importCancelBtn" type="button" onclick="closeImport()">Cancel</button>
+    <button id="importSaveBtn" type="submit">Import</button>
+  </div>
+  <p id="importMsg" role="alert"></p>
+</form>
+<div id="idleWarning" role="alert" hidden></div>
+<div id="addBar" hidden><button id="addBtn" onclick="addBox()">+ Add box</button></div>
+<template id="boxTemplate">
+  <div class="box">
+    <input class="label" type="text" placeholder="Title" aria-label="Title" autocomplete="off" readonly>
+    <textarea class="text masked" rows="4" placeholder="Details" aria-label="Details" autocomplete="off" readonly></textarea>
+    <div class="row actions">
+      <button class="showBtn" onclick="toggleVisibility(event)">Show</button>
+      <button onclick="copyText(event)">Copy</button>
+      <button class="editBtn" onclick="toggleEdit(event)">Update</button>
+      <button class="deleteBtn" onclick="deleteSet(event)">Delete</button>
+    </div>
+  </div>
+</template>
+<script>
+const MIN_BOXES = 5;      // always shown; more can be added
+const MAX_BOXES = 1000;
+const LOCK_MINUTES = 5;   // lock after this long without mouse, keyboard or touch input
+const CLIPBOARD_SECONDS = 30;   // clear copied details from the clipboard after this long
+const CLIPBOARD_DUE = 'details_info_clipboard_due';
+const WARN_SECONDS = 30;  // show a warning this long before locking
+const KEY = 'details_info_set_';   // each set is stored under its own key
+const FIELDS = ['label', 'text'];
+
+const META = 'details_info_master';     // salt and password check, never the password itself
+const ITERATIONS = 600000;
+const MIN_LENGTH = 10;
+const BACKUP_TYPE = 'details_info_file';
+
+let cryptoKey = null;   // exists only in memory while unlocked
+
+// ---- Storage ----
+// Kept in IndexedDB. In tests, localStorage sometimes returned old or missing data after a reload.
+
+const CHANGED = 'the data was changed in another tab or program. Reload this page and try again.';
+let stored = {};   // name -> text, as this tab last read or wrote it
+
+const database = new Promise((resolve, reject) => {
+  const request = indexedDB.open('details_info', 1);
+  request.onupgradeneeded = () => request.result.createObjectStore('entries');
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+database.catch(() => {});   // reported by start()
+
+// Reads everything that is stored right now, from the open file or else from the browser
+function readStore() {
+  return fileHandle ? readFileStore(fileHandle) : readBrowserStore();
+}
+
+async function readBrowserStore() {
+  const db = await database;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('entries');
+    const names = tx.objectStore('entries').getAllKeys();
+    const texts = tx.objectStore('entries').getAll();
+    tx.oncomplete = () => resolve(Object.fromEntries(names.result.map((name, n) => [name, texts.result[n]])));
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+// Writes all entries (null removes one) or none of them. Refuses if the master password or any of these
+// entries is no longer what "expected" says, or if anything at all differs when "whole" is true.
+async function commit(entries, expected, whole = false) {
+  if (fileHandle) await commitToFile(fileHandle, entries, expected, whole);
+  else await commitToBrowser(entries, expected, whole);
+  for (const name in entries) {
+    if (entries[name] === null) delete stored[name];
+    else stored[name] = entries[name];
+  }
+}
+
+function isChanged(now, entries, expected, whole) {
+  const check = new Set([META, ...Object.keys(entries), ...(whole ? [...Object.keys(now), ...Object.keys(expected)] : [])]);
+  return [...check].some(name => now[name] !== expected[name]);
+}
+
+async function commitToBrowser(entries, expected, whole) {
+  const db = await database;
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('entries', 'readwrite', { durability: 'strict' });
+    const table = tx.objectStore('entries');
+    let problem = null;
+    const names = table.getAllKeys();
+    const texts = table.getAll();
+    texts.onsuccess = () => {
+      const now = Object.fromEntries(names.result.map((name, n) => [name, texts.result[n]]));
+      if (isChanged(now, entries, expected, whole)) {
+        problem = new Error(CHANGED);
+        tx.abort();
+        return;
+      }
+      for (const name in entries) {
+        if (entries[name] === null) table.delete(name);
+        else table.put(entries[name], name);
+      }
+    };
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(problem || tx.error || new Error('the browser could not store the data.'));
+  });
+}
+
+// ---- Files ----
+// Chrome and Edge on a computer can work directly in a file. Elsewhere the sets are kept in the browser.
+
+const CAN_USE_FILES = 'showOpenFilePicker' in window && 'showSaveFilePicker' in window;
+const FILE_TYPES = [{ description: 'Encrypted details', accept: { 'application/json': ['.json'] } }];
+let fileHandle = null;         // the open file, or null while the browser storage is in use
+let browserHasSets = false;
+
+// The last file is remembered in a small database of its own. Only its location, not its contents.
+async function lastFile(handle) {
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('details_info_last', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('last');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('last', handle === undefined ? 'readonly' : 'readwrite');
+      const table = tx.objectStore('last');
+      const request = handle === undefined ? table.get('file') : handle ? table.put(handle, 'file') : table.delete('file');
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+function fileProblem(e, name) {
+  if (e.name === 'NotFoundError') return new Error('"' + name + '" was not found. It may have been moved, renamed or deleted.');
+  if (e.name === 'NotAllowedError') return new Error('the browser was not allowed to use "' + name + '". Try again and choose to allow it.');
+  if (e.name === 'NoModificationAllowedError') return new Error('"' + name + '" is being saved by another tab. Try again.');
+  return e;
+}
+
+async function readFileStore(handle) {
+  try {
+    return parseStore(await (await handle.getFile()).text());
+  } catch (e) {
+    throw fileProblem(e, handle.name);
+  }
+}
+
+// The browser writes to a temporary file and swaps it in at the end, so a failed save leaves the old file intact
+async function commitToFile(handle, entries, expected, whole) {
+  let writer = null;
+  try {
+    writer = await handle.createWritable({ mode: 'exclusive' });
+    const all = await readFileStore(handle);
+    if (isChanged(all, entries, expected, whole)) throw new Error(CHANGED);
+    for (const name in entries) {
+      if (entries[name] === null) delete all[name];
+      else all[name] = entries[name];
+    }
+    const text = storeToText(all);
+    await writer.write(text);
+    await writer.close();
+    writer = null;
+    if (await (await handle.getFile()).text() !== text) throw new Error('the file does not contain what was just saved. Check the disk.');
+  } catch (e) {
+    if (writer) await writer.abort().catch(() => {});
+    throw fileProblem(e, handle.name);
+  }
+}
+
+async function allowFile(handle) {
+  const mode = { mode: 'readwrite' };
+  if (await handle.queryPermission(mode) === 'granted' || await handle.requestPermission(mode) === 'granted') return;
+  throw new Error('allow the page to edit "' + handle.name + '" to open it.');
+}
+
+async function openFile() {
+  let handle;
+  try {
+    [handle] = await showOpenFilePicker({ types: FILE_TYPES });
+  } catch (e) {
+    if (e.name !== 'AbortError') $('lockMsg').textContent = 'Could not open: ' + e.message;
+    return;   // nothing was chosen, so keep what was there
+  }
+  try {
+    await readFileStore(handle);
+  } catch (e) {
+    $('lockMsg').textContent = 'Could not open "' + handle.name + '": ' + e.message;
+    return;
+  }
+  await useFile(handle);
+  $('lockMsg').textContent = '';
+  showLockScreen();
+}
+
+async function useFile(handle) {
+  fileHandle = handle;
+  stored = {};
+  await lastFile(handle).catch(() => {});   // it just won't be remembered
+}
+
+async function useBrowserStore() {
+  fileHandle = null;
+  await lastFile(null).catch(() => {});
+  stored = await readStore();
+  $('lockMsg').textContent = '';
+  showLockScreen();
+}
+
+// Asks for a place and writes a complete store to it. Returns null if cancelled.
+async function saveNewFile(suggestedName, all) {
+  let handle;
+  try {
+    handle = await showSaveFilePicker({ suggestedName, types: FILE_TYPES });
+  } catch (e) {
+    if (e.name === 'AbortError') return null;
+    throw e;
+  }
+  const text = storeToText(await all());
+  const writer = await handle.createWritable();
+  await writer.write(text);
+  await writer.close();
+  if (await (await handle.getFile()).text() !== text) throw new Error('the file could not be written correctly.');
+  return handle;
+}
+
+// Creates an empty file with its own master password. Returns null if cancelled.
+async function createFile(password) {
+  let key;
+  const handle = await saveNewFile('details.json', async () => {
+    const made = await newMaster(password);
+    key = made.key;
+    return { [META]: made.meta };
+  });
+  if (!handle) return null;
+  await useFile(handle);
+  return key;
+}
+
+// Deletes the master password data and all sets kept in the browser, if they are still as in "all"
+async function emptyBrowserStore(all) {
+  const entries = { [META]: null };
+  for (const i of storedNumbers(all)) entries[KEY + i] = null;
+  await commitToBrowser(entries, all, true);
+  browserHasSets = false;
+}
+
+// Clears everything this page keeps in the browser: sets and the remembered file. Files on disk are not touched.
+async function clearBrowserData() {
+  $('lockMsg').textContent = '';
+  $('clearBtn').disabled = true;
+  try {
+    const all = await readBrowserStore();
+    const count = storedNumbers(all).length;
+    if (all[META]) {
+      downloadBackup(all, 'browser-details');
+      await new Promise(resolve => setTimeout(resolve, 1000));   // let the download start before asking
+    }
+    if (!confirm('Clear everything this page has saved in the browser?\n\n'
+        + (all[META] ? count + (count === 1 ? ' entry' : ' entries') + ' saved in this browser will be deleted. An encrypted backup was sent to your downloads. '
+          + 'Press OK only if you have it or no longer need these entries.' : 'No entries are saved in this browser.')
+        + (CAN_USE_FILES ? '\n\nYour details files are not deleted. Use Open file to open them again.' : ''))) return;
+    await emptyBrowserStore(all);
+    await lastFile(null);
+    fileHandle = null;
+    stored = await readBrowserStore();
+    showLockScreen();
+    $('lockMsg').textContent = 'The browser data of this page was cleared.';
+  } catch (e) {
+    $('lockMsg').textContent = 'Not cleared: ' + e.message;
+  } finally {
+    $('clearBtn').disabled = false;
+  }
+}
+
+// Takes the sets saved in this browser to a file, and continues in that file
+async function moveToFile() {
+  if (isEditing()) return;
+  try {
+    let all;
+    const handle = await saveNewFile('details.json', async () => all = await readUnlocked());
+    if (!handle) return;
+    if (confirm('Saved to "' + handle.name + '". From now on, changes are saved in that file.\n\n'
+        + 'Remove the older copy that is still in this browser? (Recommended)')) {
+      await emptyBrowserStore(all);
+    }
+    await useFile(handle);
+    stored = await readStore();
+    renderSets(await loadSets(cryptoKey, stored));
+    showOpenName();
+  } catch (e) {
+    alert('Not finished: ' + e.message);
+  }
+}
+
+function showOpenName() {
+  $('openName').textContent = fileHandle ? 'File: ' + fileHandle.name : 'Saved in this browser';
+  $('openName').hidden = !CAN_USE_FILES;
+  $('toFileBtn').hidden = !CAN_USE_FILES || !!fileHandle;
+  $('importBtn').hidden = !!fileHandle;   // a backup is opened as a file instead
+}
+
+// Everything stored now, after making sure it still belongs to the master password in use
+async function readUnlocked() {
+  const all = await readStore();
+  if (all[META] !== stored[META]) throw new Error(CHANGED);
+  return all;
+}
+
+const $ = id => document.getElementById(id);
+const toB64 = buffer => {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(binary);
+};
+const fromB64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+
+async function deriveKey(password, salt, iterations) {
+  const base = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+async function encrypt(key, value) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(value)));
+  return { iv: toB64(iv), data: toB64(data) };
+}
+
+async function decrypt(key, record) {
+  const data = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromB64(record.iv) }, key, fromB64(record.data));
+  return JSON.parse(new TextDecoder().decode(data));
+}
+
+let creating = false;   // true while the "Create new" form is shown
+
+// Three forms: nothing saved yet (choose what to do), unlock, or create new
+function showLockScreen(create = false) {
+  const exists = !!fileHandle || !!stored[META];
+  creating = create;
+  $('lockScreen').reset();
+  if (create) $('lockMsg').textContent = '';
+  $('master').hidden = $('unlockBtn').hidden = !create && !exists;
+  $('master2').hidden = $('backBtn').hidden = !create;
+  $('newBtn').hidden = create;
+  $('newBtn').textContent = CAN_USE_FILES ? 'Create new file' : 'Create new';
+  $('lockImportBtn').hidden = create || CAN_USE_FILES;
+  $('browserBtn').hidden = create || !fileHandle || !browserHasSets;
+  $('clearBtn').hidden = create;
+  $('fileRow').hidden = create || !CAN_USE_FILES;
+  $('fileName').textContent = fileHandle ? 'File: ' + fileHandle.name : exists ? 'Saved in this browser' : 'No file is open';
+  $('openBtn').textContent = fileHandle ? 'Change file' : 'Open file';
+  $('unlockBtn').textContent = create ? 'Create' : 'Unlock';
+  $('master').placeholder = create ? 'New master password' : 'Master password';
+  if (create) {
+    $('lockInfo').textContent = 'Choose a master password (at least ' + MIN_LENGTH + ' characters). If you forget it, your saved data cannot be recovered. '
+      + (CAN_USE_FILES ? 'You then choose a name and place for the new file.' : 'To save your entries as a JSON file later, use Export backup.')
+      + (exists && !CAN_USE_FILES ? ' The details already saved in this browser will be replaced. They are first downloaded as an encrypted backup.' : '');
+  } else if (exists) {
+    $('lockInfo').textContent = CAN_USE_FILES ? 'Enter the master password.'
+      : 'This browser already has saved details. Enter the master password.';
+  } else {
+    $('lockInfo').textContent = CAN_USE_FILES ? 'Open a details file (or a backup), or create a new one.'
+      : 'Nothing is saved in this browser yet. Create a new empty store, or import a backup (JSON file).';
+  }
+  $('lockScreen').hidden = false;
+  if (!$('master').hidden) $('master').focus();
+}
+
+async function newMaster(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveKey(password, salt, ITERATIONS);
+  const meta = JSON.stringify({ salt: toB64(salt), iterations: ITERATIONS, check: await encrypt(key, 'ok') });
+  return { key, meta };
+}
+
+function checkNewPassword(password, repeat) {
+  if (password.length < MIN_LENGTH) return 'Use at least ' + MIN_LENGTH + ' characters.';
+  if (password !== repeat) return 'The two passwords do not match.';
+  return '';
+}
+
+async function createMaster(password) {
+  const { key, meta } = await newMaster(password);
+  await commit({ [META]: meta }, stored);
+  return key;
+}
+
+// Replaces everything saved in this browser with an empty store. Returns null if cancelled.
+async function replaceStore(password) {
+  const all = await readStore();
+  const { key, meta } = await newMaster(password);
+  downloadBackup(all);
+  await new Promise(resolve => setTimeout(resolve, 1000));   // let the download start before asking
+  if (!confirm('A backup of the current details was sent to your downloads. Check that the file is there.\n\n'
+      + 'Press OK only if you have it: everything now saved in this browser will be replaced by a new empty store.')) return null;
+  const entries = { [META]: meta };
+  for (const i of storedNumbers(all)) entries[KEY + i] = null;
+  await commit(entries, all, true);
+  return key;
+}
+
+// Returns null if the password is wrong
+async function checkMaster(password, meta = JSON.parse(stored[META])) {
+  const key = await deriveKey(password, fromB64(meta.salt), meta.iterations);
+  try {
+    await decrypt(key, meta.check);
+    return key;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Numbers of all boxes that have something stored, in order
+function storedNumbers(all = stored) {
+  return Object.keys(all)
+    .filter(name => name.startsWith(KEY) && /^[1-9]\d*$/.test(name.slice(KEY.length)))
+    .map(name => Number(name.slice(KEY.length)))
+    .sort((a, b) => a - b);
+}
+
+function boxCount(all = stored) {
+  return Math.max(MIN_BOXES, ...storedNumbers(all));
+}
+
+async function loadSets(key, all) {
+  const sets = [];
+  const count = boxCount(all);
+  for (let i = 1; i <= count; i++) {
+    if (!all[KEY + i]) {
+      sets.push({});
+      continue;
+    }
+    try {
+      sets.push(await decrypt(key, JSON.parse(all[KEY + i])));
+    } catch (e) {
+      throw new Error('Entry ' + i + ' is damaged and could not be decrypted.');
+    }
+  }
+  return sets;
+}
+
+function renderBox(number, set) {
+  const box = $('boxTemplate').content.firstElementChild.cloneNode(true);
+  box.dataset.key = KEY + number;
+  FIELDS.forEach(f => box.querySelector('.' + f).value = set[f] || '');
+  document.body.insertBefore(box, $('addBar'));
+  return box;
+}
+
+function renderSets(sets) {
+  document.querySelectorAll('div.box').forEach(box => box.remove());
+  sets.forEach((set, n) => renderBox(n + 1, set));
+}
+
+// Adds an empty box at the end, ready to fill in. It is stored once it is saved.
+function addBox() {
+  const number = document.querySelectorAll('div.box').length + 1;
+  if (number > MAX_BOXES) {
+    alert('There can be at most ' + MAX_BOXES + ' boxes.');
+    return;
+  }
+  const box = renderBox(number, {});
+  box.querySelector('.editBtn').click();
+  box.scrollIntoView({ block: 'center' });
+}
+
+$('lockScreen').addEventListener('submit', async event => {
+  event.preventDefault();
+  const password = $('master').value;
+  const isNew = creating;
+  $('lockMsg').textContent = '';
+  const problem = isNew && checkNewPassword(password, $('master2').value);
+  if (problem) {
+    $('lockMsg').textContent = problem;
+    return;
+  }
+  $('unlockBtn').disabled = $('backBtn').disabled = true;
+  try {
+    // Browsers only show their questions right after a click, so these come first
+    const toFile = isNew && CAN_USE_FILES;
+    if (!isNew && fileHandle) await allowFile(fileHandle);
+    let newKey = null;
+    if (toFile) newKey = await createFile(password);
+    if (!toFile || newKey) stored = await readStore();
+    if (!isNew && !stored[META]) return showLockScreen();
+    const replace = isNew && stored[META];
+    const key = toFile ? newKey : replace ? await replaceStore(password)
+      : isNew ? await createMaster(password) : await checkMaster(password);
+    if (!key && isNew) {
+      $('lockMsg').textContent = toFile ? 'Cancelled. No file was created.' : 'Cancelled. Nothing was replaced.';
+      return;
+    }
+    if (!key) {
+      $('lockMsg').textContent = 'Wrong master password.';
+      $('master').select();
+      return;
+    }
+    const sets = await loadSets(key, { ...stored });
+    cryptoKey = key;
+    $('master').value = $('master2').value = '';
+    $('lockScreen').hidden = true;
+    $('lockBar').hidden = $('addBar').hidden = false;
+    showOpenName();
+    startAutoLock();
+    renderSets(sets);
+  } catch (e) {
+    $('lockMsg').textContent = 'Could not open: ' + e.message;
+  } finally {
+    $('unlockBtn').disabled = $('backBtn').disabled = false;
+  }
+});
+
+function isEditing() {
+  if (!document.querySelector('.label:not(:read-only)')) return false;
+  alert('Save the entries you are editing first.');
+  return true;
+}
+
+// The backup holds the sets exactly as stored, so it is encrypted with the master password
+async function exportBackup() {
+  if (isEditing()) return;
+  try {
+    downloadBackup(await readUnlocked());
+  } catch (e) {
+    alert('Not exported: ' + e.message);
+  }
+}
+
+// The text of a file or backup. Sets are kept exactly as stored, so already encrypted.
+function storeToText(all) {
+  const data = { type: BACKUP_TYPE, version: 1, master: JSON.parse(all[META]), sets: {} };
+  for (const i of storedNumbers(all)) data.sets[i] = JSON.parse(all[KEY + i]);
+  return JSON.stringify(data, null, 2);
+}
+
+// The reverse. Throws if the text is not a valid file or backup.
+function parseStore(text) {
+  const isRecord = r => r && typeof r.iv === 'string' && typeof r.data === 'string';
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    data = null;
+  }
+  const master = data && data.master;
+  if (!master || data.type !== BACKUP_TYPE || data.version !== 1 || !data.sets
+      || Object.keys(data.sets).some(i => !/^[1-9]\d*$/.test(i) || Number(i) > MAX_BOXES)
+      || !Object.values(data.sets).every(isRecord)
+      || typeof master.salt !== 'string' || !isRecord(master.check)
+      || !(master.iterations >= ITERATIONS && master.iterations <= 10000000)) {
+    throw new Error('this is not a details file or backup from this page.');
+  }
+  const all = { [META]: JSON.stringify(master) };
+  for (const i in data.sets) all[KEY + i] = JSON.stringify({ iv: data.sets[i].iv, data: data.sets[i].data });
+  return all;
+}
+
+// Works while locked too, because the stored sets are already encrypted
+function downloadBackup(all, label = '') {
+  const text = storeToText(all);
+  const now = new Date();
+  const two = n => String(n).padStart(2, '0');
+  const name = label || (fileHandle ? fileHandle.name.replace(/\.json$/i, '') : 'details');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  link.download = name + '-backup-' + now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate()) + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+function openImport() {
+  if (isEditing()) return;
+  document.body.classList.add('changing');
+  $('importForm').hidden = false;
+}
+
+function closeImport() {
+  $('importForm').reset();
+  $('importMsg').textContent = '';
+  $('importForm').hidden = true;
+  document.body.classList.remove('changing');
+}
+
+// Checks the whole backup and returns the entries to store. Throws if anything is wrong.
+async function readBackup(text, password, all) {
+  const backup = parseStore(text);
+  const key = await checkMaster(password, JSON.parse(backup[META]));
+  if (!key) throw new Error('wrong master password for this backup, or the file is damaged.');
+  for (const i of storedNumbers(backup)) {
+    try {
+      await decrypt(key, JSON.parse(backup[KEY + i]));
+    } catch (e) {
+      throw new Error('entry ' + i + ' in the backup is damaged.');
+    }
+  }
+  const entries = {};
+  for (const i of storedNumbers(all)) entries[KEY + i] = null;   // remove sets that are not in the backup
+  return { ...entries, ...backup };
+}
+
+$('importForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const file = $('importFile').files[0];
+  $('importMsg').textContent = file ? '' : 'Choose a backup file.';
+  if (!file) return;
+  $('importSaveBtn').disabled = $('importCancelBtn').disabled = true;
+  try {
+    const all = await readStore();
+    const entries = await readBackup(await file.text(), $('importPwd').value, all);
+    if (all[META]
+        && !confirm('Replace everything saved in this browser with the backup "' + file.name + '"? This cannot be undone.')) return;
+    await commit(entries, all, true);
+    alert('Backup imported. Unlock it with the master password of the backup.');
+    location.reload();
+  } catch (e) {
+    $('importMsg').textContent = 'Not imported: ' + e.message;
+  } finally {
+    $('importSaveBtn').disabled = $('importCancelBtn').disabled = false;
+  }
+});
+
+function openChange() {
+  if (isEditing()) return;
+  document.body.classList.add('changing');
+  $('changeForm').hidden = false;
+  $('current').focus();
+}
+
+function closeChange() {
+  $('changeForm').reset();
+  $('changeMsg').textContent = '';
+  $('changeForm').hidden = true;
+  document.body.classList.remove('changing');
+}
+
+// Re-encrypts every set with a key from the new password
+async function changeMaster(password) {
+  const { key, meta } = await newMaster(password);
+  const all = await readUnlocked();
+  const after = { [META]: meta };
+  for (const i of storedNumbers(all)) {
+    const set = await decrypt(cryptoKey, JSON.parse(all[KEY + i]));
+    after[KEY + i] = JSON.stringify(await encrypt(key, set));
+  }
+  await commit(after, all, true);
+  cryptoKey = key;
+  stored = await readUnlocked();
+  renderSets(await loadSets(key, stored));
+}
+
+$('changeForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const problem = checkNewPassword($('new1').value, $('new2').value);
+  $('changeMsg').textContent = problem;
+  if (problem) return;
+  const password = $('new1').value;
+  $('changeSaveBtn').disabled = $('cancelBtn').disabled = true;
+  try {
+    await readUnlocked();
+    if (!await checkMaster($('current').value)) {
+      $('changeMsg').textContent = 'The current master password is wrong.';
+      $('current').select();
+      return;
+    }
+    await changeMaster(password);
+    closeChange();
+    alert('Master password changed.');
+  } catch (e) {
+    $('changeMsg').textContent = 'Not changed: ' + e.message;
+  } finally {
+    $('changeSaveBtn').disabled = $('cancelBtn').disabled = false;
+  }
+});
+
+// ---- Auto-lock ----
+
+let lastActivity = 0;
+let autoLocking = false;
+
+function autoLock() {
+  if (autoLocking) return;
+  autoLocking = true;   // also skips the "unsaved changes" question, which would keep the page open
+  cryptoKey = null;
+  document.querySelectorAll('div.box').forEach(box => box.remove());
+  sessionStorage.setItem('details_info_autolocked', '1');
+  location.reload();
+}
+
+// Compares clock times, so it also works after the computer slept or the tab was in the background
+function checkIdle() {
+  const left = Math.ceil((lastActivity + LOCK_MINUTES * 60000 - Date.now()) / 1000);
+  if (left <= 0) {
+    autoLock();
+    return false;
+  }
+  $('idleWarning').hidden = left > WARN_SECONDS;
+  if (left <= WARN_SECONDS) {
+    const text = 'Locking soon because of inactivity. Unsaved changes will be lost. Move the mouse or press a key to stay unlocked.';
+    if ($('idleWarning').textContent !== text) $('idleWarning').textContent = text;
+  }
+  return true;
+}
+
+function startAutoLock() {
+  lastActivity = Date.now();
+  const onActivity = () => {
+    // Check first: moving the mouse after the time is up must not keep the page unlocked
+    if (!checkIdle()) return;
+    lastActivity = Date.now();
+    $('idleWarning').hidden = true;
+  };
+  ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(name =>
+    window.addEventListener(name, onActivity, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', checkIdle);
+  window.addEventListener('focus', checkIdle);
+  setInterval(checkIdle, 1000);
+}
+
+async function start() {
+  try {
+    if (!window.crypto || !crypto.subtle) {
+      throw new Error('This browser does not allow encryption on this page. Open the file directly or over https.');
+    }
+    try {
+      stored = await readStore();
+    } catch (e) {
+      throw new Error('This browser does not allow saving data on this page: ' + e.message);
+    }
+    browserHasSets = !!stored[META];
+    const last = CAN_USE_FILES && await lastFile().catch(() => null);
+    if (last) {
+      fileHandle = last;
+      stored = {};
+    }
+    showLockScreen();
+    if (sessionStorage.getItem('details_info_autolocked')) {
+      sessionStorage.removeItem('details_info_autolocked');
+      $('lockMsg').textContent = 'Locked after ' + LOCK_MINUTES + ' minutes without activity.';
+    }
+  } catch (e) {
+    $('master').hidden = $('unlockBtn').hidden = $('newBtn').hidden = $('lockImportBtn').hidden = $('fileRow').hidden = $('clearBtn').hidden = true;
+    $('lockMsg').textContent = e.message;
+  }
+  $('lockScreen').hidden = false;
+}
+
+start();
+
+function setVisible(box, visible) {
+  box.querySelector('.text').classList.toggle('masked', !visible);
+  box.querySelector('.showBtn').textContent = visible ? 'Hide' : 'Show';
+}
+
+function toggleVisibility(event) {
+  const box = event.target.closest('.box');
+  setVisible(box, box.querySelector('.text').classList.contains('masked'));
+}
+
+async function copyText(event) {
+  const btn = event.target;
+  const previous = sessionStorage.getItem(CLIPBOARD_DUE);
+  planClipboardClear(true);
+  try {
+    await navigator.clipboard.writeText(btn.closest('.box').querySelector('.text').value);
+    btn.textContent = 'Copied';
+  } catch (e) {
+    // The clipboard still holds whatever it did before
+    if (previous) sessionStorage.setItem(CLIPBOARD_DUE, previous);
+    else sessionStorage.removeItem(CLIPBOARD_DUE);
+    btn.textContent = 'Failed';
+  }
+  setTimeout(() => btn.textContent = 'Copy', 1000);
+}
+
+// ---- Clearing copied details from the clipboard ----
+
+// Remembers only the time, never the text. sessionStorage survives the reload when the page locks.
+function planClipboardClear(isDetails) {
+  if (isDetails) sessionStorage.setItem(CLIPBOARD_DUE, Date.now() + CLIPBOARD_SECONDS * 1000);
+  else sessionStorage.removeItem(CLIPBOARD_DUE);   // the details have been replaced by something else
+}
+
+// Browsers refuse this while the page is not in focus, so it is tried again until it works
+async function clearClipboardIfDue() {
+  const due = sessionStorage.getItem(CLIPBOARD_DUE);
+  if (!due || Date.now() < Number(due)) return;
+  try {
+    await navigator.clipboard.writeText('');
+    if (sessionStorage.getItem(CLIPBOARD_DUE) === due) sessionStorage.removeItem(CLIPBOARD_DUE);
+  } catch (e) { /* not in focus: try again later */ }
+}
+
+setInterval(clearClipboardIfDue, 1000);
+// Some browsers only allow it right after a click or key press
+['focus', 'click', 'keydown'].forEach(name => window.addEventListener(name, clearClipboardIfDue));
+
+// Text selected and copied by hand. Like in a password field, hidden text cannot be copied this way.
+['copy', 'cut'].forEach(name => document.addEventListener(name, e => {
+  if (e.target.matches?.('.text.masked')) e.preventDefault();
+  else planClipboardClear(e.target.matches?.('.text') || false);
+}));
+
+async function deleteSet(event) {
+  const box = event.target.closest('.box');
+  const editBtn = box.querySelector('.editBtn');
+  if (editBtn.disabled) return;   // a save is still in progress
+  const inputs = FIELDS.map(f => box.querySelector('.' + f));
+  const number = box.dataset.key.slice(KEY.length);
+  if (inputs.some(input => input.value) || stored[box.dataset.key]) {
+    const name = box.querySelector('.label').value;
+    if (!confirm('Delete entry ' + number + (name ? ' (' + name + ')' : '') + '? This cannot be undone.')) return;
+    editBtn.disabled = true;
+    try {
+      await commit({ [box.dataset.key]: null }, stored);
+    } catch (e) {
+      alert('Not deleted: ' + e.message);
+      return;
+    } finally {
+      editBtn.disabled = false;
+    }
+  }
+  inputs.forEach(input => {
+    input.value = '';
+    input.readOnly = true;
+  });
+  setVisible(box, false);
+  editBtn.textContent = 'Update';
+}
+
+async function toggleEdit(event) {
+  const editBtn = event.target;
+  const box = editBtn.closest('.box');
+  const inputs = FIELDS.map(f => box.querySelector('.' + f));
+  const editing = !inputs[0].readOnly;
+
+  if (editing) {
+    const data = {};
+    FIELDS.forEach((f, n) => data[f] = inputs[n].value);
+    editBtn.disabled = true;
+    try {
+      const record = await encrypt(cryptoKey, data);
+      // Refuses if the master password or this set was changed in another tab
+      await commit({ [box.dataset.key]: JSON.stringify(record) }, stored);
+    } catch (e) {
+      alert('Could not save: ' + e.message);
+      return;   // stay in edit mode so nothing typed is lost
+    } finally {
+      editBtn.disabled = false;
+    }
+  }
+  inputs.forEach(input => input.readOnly = editing);
+  setVisible(box, !editing);
+  editBtn.textContent = editing ? 'Update' : 'Save';
+  if (!editing) inputs[0].focus();
+}
+
+// Warn before leaving with an unsaved set
+window.addEventListener('beforeunload', e => {
+  if (!autoLocking && document.querySelector('.label:not(:read-only)')) e.preventDefault();
+});
+</script>
+</body>
+</html>
